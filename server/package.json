@@ -1,0 +1,51 @@
+{
+  "name": "elevra-backend",
+  "version": "1.0.0",
+  "description": "Production-grade backend for Elevra mental health & wellness platform",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"src/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.js\""
+  },
+  "keywords": [
+    "elevra",
+    "mental-health",
+    "wellness",
+    "node",
+    "backend"
+  ],
+  "author": "zain_the_loser10000",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "express-slow-down": "^3.1.1",
+    "firebase-admin": "^14.6.0",
+    "helmet": "^9.0.0",
+    "hpp": "^0.2.3",
+    "mongoose": "^9.13.3",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.5",
+    "rate-limit-redis": "^6.0.2",
+    "redis": "^6.4.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "nodemon": "^3.1.14",
+    "prettier": "^3.10.2"
+  }
+}
