@@ -10,7 +10,7 @@ import axios from 'axios';
 import CONFIG from '../config/Config';
 
 const { BACKEND_API_URL } = CONFIG;
-const SESSION_TOKEN_KEY = '@white_bear_session_token';
+const SESSION_TOKEN_KEY = '@elevra_session_token';
 
 /**
  * @description State safe normalization mapping to fall back cleanly if integers leak from UI components

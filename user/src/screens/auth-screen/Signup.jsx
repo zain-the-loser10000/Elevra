@@ -1,7 +1,7 @@
 /**
  * @file Signup.jsx
  * @module screens/auth-screen/Signup
- * @description Refactored premium minimalist authentication screen for WhiteBear with a unified, edge-to-edge layout.
+ * @description Refactored premium minimalist authentication screen for Elevra with a unified, edge-to-edge layout.
  */
 
 import React, { useState, useEffect } from 'react';

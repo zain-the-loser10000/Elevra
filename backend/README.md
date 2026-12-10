@@ -1,6 +1,6 @@
-# 🐻‍❄️ White Bear Backend
+# 🌱 Elevra Backend
 
-A robust, scalable Node.js/Express.js backend built for the White Bear productivity and wellness ecosystem. Designed to empower users through intelligent goal management, habit loop tracking, reflective journaling, and deep analytics powered by AI.
+A robust, scalable Node.js/Express.js backend built for the Elevra productivity and wellness ecosystem. Designed to empower users through intelligent goal management, habit loop tracking, reflective journaling, and deep analytics powered by AI.
 
 # ✨ Features
 

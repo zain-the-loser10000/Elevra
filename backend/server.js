@@ -1,7 +1,7 @@
 /**
  * @file server.js
  * @module server
- * @description Entry point for the White Bear backend application.
+ * @description Entry point for the Elevra backend application.
  */
 
 // 1. Critical Catch-All for Synchronous Faults
@@ -71,7 +71,7 @@ app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'WHITE BEAR Backend API is Running Securely',
+    message: 'ELEVRA Backend API is Running Securely',
     uptime: process.uptime(),
     environment: ENV,
   });
@@ -93,7 +93,7 @@ app.get('/delete-account', (req, res) => {
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>White Bear - Instant Account Deletion</title>
+            <title>Elevra - Instant Account Deletion</title>
             <style>
                 body {
                     font-family: system-ui, -apple-system, sans-serif;
@@ -149,7 +149,7 @@ app.get('/delete-account', (req, res) => {
         </head>
         <body>
             <div class="card">
-                <h1>🐻‍❄️ White Bear Data Sovereign Authority</h1>
+                <h1>🌱 Elevra Data Sovereign Authority</h1>
                 <p>You hold complete ownership over your data. We do not restrict, delay, or hold your digital history over retention windows.</p>
                 
                 <div class="method">
@@ -157,7 +157,7 @@ app.get('/delete-account', (req, res) => {
                     <h3>How to Delete Your Account and Data:</h3>
                     <p>Account deletion is entirely self-service and executed in real-time directly through the mobile interface. Follow these steps:</p>
                     <ol>
-                        <li>Open the White Bear app and tap on the <strong>Settings Card</strong> right from your main dashboard.</li>
+                        <li>Open the Elevra app and tap on the <strong>Settings Card</strong> right from your main dashboard.</li>
                         <li>On the Settings screen, scroll down to the <strong>Danger Zone</strong> section.</li>
                         <li>Tap the <strong>Delete Account</strong> card.</li>
                     </ol>

@@ -1,6 +1,6 @@
-# 🐻‍❄️ White Bear Mobile Application
+# 🌱 Elevra Mobile Application
 
-A premium personal growth, productivity, and mindfulness mobile application built with **React Native (CLI)**. The **White Bear** app empowers users to track daily habits, manage long-term goals, maintain a mindfulness journal, view data-driven analytics, and receive context-aware AI growth insights.
+A premium personal growth, productivity, and mindfulness mobile application built with **React Native (CLI)**. The **Elevra** app empowers users to track daily habits, manage long-term goals, maintain a mindfulness journal, view data-driven analytics, and receive context-aware AI growth insights.
 
 ## ✨ Core Features
 

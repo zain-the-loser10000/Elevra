@@ -111,7 +111,7 @@ const HomeScreen = ({ navigation }) => {
             resizeMethod="resize"
           />
           <View style={styles.textBlockAlignment}>
-            <Text style={styles.brandMainTitle}>White Bear</Text>
+            <Text style={styles.brandMainTitle}>Elevra</Text>
             <Text style={styles.brandTagline}>
               Achieve your dreams, one focused choice at a time.
             </Text>

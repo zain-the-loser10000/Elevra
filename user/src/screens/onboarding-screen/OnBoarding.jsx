@@ -1,7 +1,7 @@
 /**
  * @file OnBoarding.js
  * @module screens/onboarding-screen/OnBoarding
- * @description Fully automated, edge-to-edge responsive onboarding flow for WhiteBear.
+ * @description Fully automated, edge-to-edge responsive onboarding flow for Elevra.
   Dynamically adapts to device orientation and auto-routes users based on session presence.
  */
 
@@ -14,7 +14,7 @@ import { theme } from '../../styles/Themes';
 import { useGlobalStyles } from '../../styles/GlobalStyles';
 import { useStatusBarConfig } from '../../utilities/custom-hooks/custom-status-bar/StatusBar.hook';
 
-const SESSION_TOKEN_KEY = '@white_bear_session_token';
+const SESSION_TOKEN_KEY = '@elevra_session_token';
 const SLIDE_VIEW_TIMEOUT = 1500; // Time in ms to read the final slide before routing
 
 const ONBOARDING_DATA = [

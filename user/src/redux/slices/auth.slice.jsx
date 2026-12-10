@@ -11,7 +11,7 @@ import CONFIG from '../config/Config';
 import { updateUser } from './user.slice'; // Imported to establish native internal cross-slice mirroring
 
 const { BACKEND_API_URL } = CONFIG;
-const SESSION_TOKEN_KEY = '@white_bear_session_token';
+const SESSION_TOKEN_KEY = '@elevra_session_token';
 
 export const registerUser = createAsyncThunk(
   'user/register',

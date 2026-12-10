@@ -24,7 +24,7 @@ const PrivacyPolicy = () => {
     {
       title: '1. Information We Collect',
       content:
-        'White Bear extracts and processes intentional user inputs to execute workspace logic. This includes account credentials (name, email address, password hashes), custom-defined objective matrices, automated to-do structures, daily progress statistics, and contextual data explicitly typed within reflection and journal text logs.',
+        'Elevra extracts and processes intentional user inputs to execute workspace logic. This includes account credentials (name, email address, password hashes), custom-defined objective matrices, automated to-do structures, daily progress statistics, and contextual data explicitly typed within reflection and journal text logs.',
     },
     {
       title: '2. Utilization of Data Payloads',
@@ -34,7 +34,7 @@ const PrivacyPolicy = () => {
     {
       title: '3. Generative AI Sub-Processors',
       content:
-        'To generate personalized roadmap layers, specific text packages are transmitted securely to validated external AI parsing engines. These text vectors are handled strictly via anonymized API token streams. Our partners maintain strict confidentiality guidelines and are explicitly prohibited from using White Bear context packets to train public foundation models.',
+        'To generate personalized roadmap layers, specific text packages are transmitted securely to validated external AI parsing engines. These text vectors are handled strictly via anonymized API token streams. Our partners maintain strict confidentiality guidelines and are explicitly prohibited from using Elevra context packets to train public foundation models.',
     },
     {
       title: '4. Absolute Encryption Standards',

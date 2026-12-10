@@ -1,7 +1,7 @@
 /**
- * @file ESLint configuration for the WhiteBear backend.
+ * @file ESLint configuration for the Elevra backend.
  * @module eslint.config
- * @description This configuration sets up ESLint for the WhiteBear backend project, enforcing code quality and consistency. It includes rules for best practices, potential errors, and stylistic preferences.
+ * @description This configuration sets up ESLint for the Elevra backend project, enforcing code quality and consistency. It includes rules for best practices, potential errors, and stylistic preferences.
  */
 
 module.exports = {

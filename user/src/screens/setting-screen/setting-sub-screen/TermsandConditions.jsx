@@ -26,32 +26,32 @@ const TermsAndConditions = () => {
     {
       title: '1. Acceptance of Terms',
       content:
-        'By creating an account, accessing, or using the White Bear workspace application ("Service"), you agree to be bound by these Terms and Conditions ("Terms") and our Privacy Policy. If you do not agree to these structural terms, you are expressly prohibited from utilizing the platform and must discontinue use immediately.',
+        'By creating an account, accessing, or using the Elevra workspace application ("Service"), you agree to be bound by these Terms and Conditions ("Terms") and our Privacy Policy. If you do not agree to these structural terms, you are expressly prohibited from utilizing the platform and must discontinue use immediately.',
     },
     {
       title: '2. Workspace Account Security',
       content:
-        'To access specific features including AI automation frameworks, you must register an account. You assume absolute responsibility for safeguarding your authorization credentials. Any activities executed under your authenticated session are your sole liability. You must immediately notify White Bear administration of any unapproved structural security breaches or compromises.',
+        'To access specific features including AI automation frameworks, you must register an account. You assume absolute responsibility for safeguarding your authorization credentials. Any activities executed under your authenticated session are your sole liability. You must immediately notify Elevra administration of any unapproved structural security breaches or compromises.',
     },
     {
       title: '3. AI Capabilities & Data Processing',
       content:
-        'White Bear integrates advanced generative artificial intelligence models to construct personalized objective roadmaps, automated schedules, and bi-monthly behavioral evaluations. While our models are systematically calibrated for architectural precision, automated outputs are provided "as-is." White Bear does not guarantee the psychological, financial, or absolute logistical efficacy of AI-generated roadmaps.',
+        'Elevra integrates advanced generative artificial intelligence models to construct personalized objective roadmaps, automated schedules, and bi-monthly behavioral evaluations. While our models are systematically calibrated for architectural precision, automated outputs are provided "as-is." Elevra does not guarantee the psychological, financial, or absolute logistical efficacy of AI-generated roadmaps.',
     },
     {
       title: '4. Proprietary User Content & Privacy',
       content:
-        'You retain full structural ownership of data, reflections, tasks, and text logs submitted into the White Bear ecosystem. By entering information, you grant White Bear a secure, encrypted, non-exclusive license to process, parse, and evaluate your encrypted data payloads strictly to execute system logic and personalize your localized AI models.',
+        'You retain full structural ownership of data, reflections, tasks, and text logs submitted into the Elevra ecosystem. By entering information, you grant Elevra a secure, encrypted, non-exclusive license to process, parse, and evaluate your encrypted data payloads strictly to execute system logic and personalize your localized AI models.',
     },
     {
       title: '5. Platform Limitations & Fair Use',
       content:
-        'You agree not to reverse-engineer, decompile, or systematically scrape any proprietary algorithms, data layouts, styling factories, or computational models driving the White Bear workspace. White Bear reserves the right to suspend accounts displaying behavioral traffic anomalies that threaten infrastructure health.',
+        'You agree not to reverse-engineer, decompile, or systematically scrape any proprietary algorithms, data layouts, styling factories, or computational models driving the Elevra workspace. Elevra reserves the right to suspend accounts displaying behavioral traffic anomalies that threaten infrastructure health.',
     },
     {
       title: '6. Limitation of Liability',
       content:
-        'In no event shall White Bear, its architectural engineers, or parent affiliates be held liable for any indirect, incidental, special, exemplary, or punitive consequences—including but not limited to loss of user data, task continuity anomalies, or personal development disruptions—arising out of or related to your structural configuration of the ecosystem.',
+        'In no event shall Elevra, its architectural engineers, or parent affiliates be held liable for any indirect, incidental, special, exemplary, or punitive consequences—including but not limited to loss of user data, task continuity anomalies, or personal development disruptions—arising out of or related to your structural configuration of the ecosystem.',
     },
     {
       title: '7. Revisions to Legal Framework',

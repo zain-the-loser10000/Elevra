@@ -149,7 +149,7 @@ exports.exportAnalyticsData = async (req, res, next) => {
     if (fileFormat === 'json') {
       const exportPayload = {
         meta: {
-          app: 'WhiteBear Core Engine',
+          app: 'Elevra Core Engine',
           exportedAt: new Date().toISOString(),
           timeHorizon: rangeMode,
           dateRange: `${startDateStr} to ${endDateStr}`,

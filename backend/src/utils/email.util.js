@@ -1,7 +1,7 @@
 /**
  * @file email.util.js
  * @module utils/email.util
- * @description Nodemailer-based engine exclusively for OTP verification management (WhiteBear Edition)
+ * @description Nodemailer-based engine exclusively for OTP verification management (Elevra Edition)
  */
 
 const nodemailer = require('nodemailer');
@@ -67,9 +67,9 @@ exports.sendEmail = async ({ to, subject, html }) => {
 };
 
 /**
- * Wraps functional fragments inside the WhiteBear master corporate design frame
+ * Wraps functional fragments inside the Elevra master corporate design frame
  */
-exports.getEmailTemplate = (content, title = 'WhiteBear System') => `
+exports.getEmailTemplate = (content, title = 'Elevra System') => `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -185,7 +185,7 @@ exports.getEmailTemplate = (content, title = 'WhiteBear System') => `
       <td align="center">
         <div class="container">
           <div class="header">
-            <img src="https://res.cloudinary.com/dd524q9vc/image/upload/v1780584822/WHITE_BEAR/logo/logo_xot90h.png" alt="WhiteBear Logo" class="logo-img" onerror="this.style.display='none';" />
+            <img src="https://res.cloudinary.com/dd524q9vc/image/upload/v1780584822/WHITE_BEAR/logo/logo_xot90h.png" alt="Elevra Logo" class="logo-img" onerror="this.style.display='none';" />
             <h1 class="logo-text">White<span class="logo-accent">Bear</span></h1>
           </div>
           
@@ -194,7 +194,7 @@ exports.getEmailTemplate = (content, title = 'WhiteBear System') => `
           </div>
           
           <div class="footer">
-            <p class="footer-copy">© ${new Date().getFullYear()} <strong>WhiteBear</strong>. All rights reserved.</p>
+            <p class="footer-copy">© ${new Date().getFullYear()} <strong>Elevra</strong>. All rights reserved.</p>
             <p class="footer-note">
               This communication contains automated security records designated exclusively for your account context.<br>
               If you did not authenticate this intent, please secure your credentials.
@@ -247,7 +247,7 @@ exports.sendEmailVerificationOtp = async (toEmail, fullName, otp) => {
 
   return await exports.sendEmail({
     to: toEmail,
-    subject: 'WhiteBear • Secure Verification Passcode',
+    subject: 'Elevra • Secure Verification Passcode',
     html: exports.getEmailTemplate(content, 'Identity Authorization Pipeline'),
   });
 };

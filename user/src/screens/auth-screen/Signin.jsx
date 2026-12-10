@@ -1,7 +1,7 @@
 /**
  * @file Signin.jsx
  * @module screens/auth-screen/Signin
- * @description Modern responsive sign-in interface for WhiteBear dynamically adapts to device orientation and auto-routes users based on session presence.
+ * @description Modern responsive sign-in interface for Elevra dynamically adapts to device orientation and auto-routes users based on session presence.
  */
 
 import React, { useState, useEffect } from 'react';

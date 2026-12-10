@@ -1,4 +1,4 @@
-package com.whitebears
+package com.elevra.app
 
 import android.app.Application
 import com.facebook.react.PackageList

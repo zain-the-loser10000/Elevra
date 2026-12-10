@@ -67,7 +67,7 @@ exports.upload = multer({
  
  */
 const getFolderForUploadType = (type) => {
-  const base = "WHITE_BEAR";
+  const base = "ELEVRA";
   switch (type) {
     case "profilePicture":
       return `${base}/profilePictures`;

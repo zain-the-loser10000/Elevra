@@ -1,7 +1,7 @@
 /**
  * @file security.middleware.js
  * @module middlewares/securityMiddleware
- * @description Centralized security middleware configuration for the White Bear backend application.
+ * @description Centralized security middleware configuration for the Elevra backend application.
  */
 
 const rateLimit = require('express-rate-limit');

@@ -51,7 +51,7 @@ const About = () => {
       <View style={styles.headerContainer}>
         <Header
           title="About App"
-          subtitle="How White Bear Works"
+          subtitle="How Elevra Works"
           headerColor={theme.colors.dashboard.settings}
           onBackPress={() => navigation.goBack()}
         />
@@ -70,7 +70,7 @@ const About = () => {
         >
           <Text style={styles.heroTitle}>Master Your Momentum</Text>
           <Text style={styles.heroSubtitle}>
-            White Bear is a comprehensive personal development workspace
+            Elevra is a comprehensive personal development workspace
             engineered to streamline your thoughts, automate productivity
             rhythms, and forge data-backed personal growth.
           </Text>
@@ -87,7 +87,7 @@ const About = () => {
             <Text style={styles.blueprintBody}>
               By integrating goal architecture, behavioral habit tracking, and
               reflective journal systems into a singular user-focused grid,
-              White Bear shifts your aspirations from scattered concepts into
+              Elevra shifts your aspirations from scattered concepts into
               continuous, daily achievements.
             </Text>
           </Animatable.View>

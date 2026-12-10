@@ -1,7 +1,7 @@
 /**
  * @file db.config.js
  * @module config/dbConfig
- * @description MongoDB configuration for the WhiteBear backend application.
+ * @description MongoDB configuration for the Elevra backend application.
  */
 
 const mongoose = require('mongoose');

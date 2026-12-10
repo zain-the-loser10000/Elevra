@@ -9,8 +9,8 @@
 // import { useNavigation } from '@react-navigation/native';
 // import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// const FIRST_LAUNCH_KEY = '@white_bear_has_launched';
-// const SESSION_TOKEN_KEY = '@white_bear_session_token';
+// const FIRST_LAUNCH_KEY = '@elevra_has_launched';
+// const SESSION_TOKEN_KEY = '@elevra_session_token';
 
 // export const useSessionCheck = (delay = 2500) => {
 //   const navigation = useNavigation();
@@ -70,8 +70,8 @@ import { useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getUser } from '../../../redux/slices/user.slice';
 
-const FIRST_LAUNCH_KEY = '@white_bear_has_launched';
-const SESSION_TOKEN_KEY = '@white_bear_session_token';
+const FIRST_LAUNCH_KEY = '@elevra_has_launched';
+const SESSION_TOKEN_KEY = '@elevra_session_token';
 
 export const useSessionCheck = (delay = 2500) => {
   const navigation = useNavigation();

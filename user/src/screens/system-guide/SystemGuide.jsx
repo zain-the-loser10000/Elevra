@@ -1,7 +1,7 @@
 /**
  * @file SystemGuide.js
  * @module screens/system-guide/SystemGuide
- * @description Professional ultra-enhanced system guide screen for the White Bear platform with smooth animated walkthrough layouts.
+ * @description Professional ultra-enhanced system guide screen for the Elevra platform with smooth animated walkthrough layouts.
  */
 
 import React, { useState, useRef, useMemo } from 'react';
@@ -44,9 +44,9 @@ const SystemGuide = () => {
       icon: '🚀',
       title: 'Getting Started',
       description:
-        'Welcome to White Bear - Your AI-Powered Mental Wellness Companion',
+        'Welcome to Elevra - Your AI-Powered Mental Wellness Companion',
       content: [
-        'White Bear helps you build better habits, achieve goals, and maintain mental wellness through AI-driven insights.',
+        'Elevra helps you build better habits, achieve goals, and maintain mental wellness through AI-driven insights.',
         'Start by exploring the main dashboard to get an overview of your progress.',
         'The app is designed to be your daily companion for personal growth and mindfulness.',
       ],
@@ -289,7 +289,7 @@ const SystemGuide = () => {
           end={{ x: 1, y: 1 }}
         >
           <View style={styles.heroContent}>
-            <Text style={styles.heroTitle}>Welcome to White Bear</Text>
+            <Text style={styles.heroTitle}>Welcome to Elevra</Text>
             <Text style={styles.heroSubtitle}>
               Your comprehensive guide to mastering mental wellness,
               productivity, and personal growth layers.

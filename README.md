@@ -1,15 +1,15 @@
-# 🐻‍❄️ White Bear Personal Growth Platform
+# 🌱 Elevra Personal Growth Platform
 
 A complete, high-performance personal growth, productivity, and mindfulness ecosystem consisting of two integrated components:
 
-- **White Bear Backend** – Node.js/Express REST API with Redis & Google Gemini AI
-- **White Bear User App** – React Native Mobile Application for end-users
+- **Elevra Backend** – Node.js/Express REST API with Redis & Google Gemini AI
+- **Elevra User App** – React Native Mobile Application for end-users
 
 ---
 
 ## 🌟 Overview
 
-**White Bear** is an advanced ecosystem designed to help individuals architect their lives through structured execution and mindful reflection. By blending performance tracking (habits, goals, to-dos) with mindfulness (journaling) and cutting-edge artificial intelligence, White Bear turns daily data into actionable self-improvement blueprints.
+**Elevra** is an advanced ecosystem designed to help individuals architect their lives through structured execution and mindful reflection. By blending performance tracking (habits, goals, to-dos) with mindfulness (journaling) and cutting-edge artificial intelligence, Elevra turns daily data into actionable self-improvement blueprints.
 
 ### ✨ Core Features
 
@@ -85,7 +85,7 @@ user/
 
 ## 🔗 API Integration
 
-- The **Mobile Application** connects directly to the centralized **White Bear Backend**.
+- The **Mobile Application** connects directly to the centralized **Elevra Backend**.
 - Dev Endpoint Target: `http://localhost:8000` (Overridable via user config file in `user/src/redux`).
 - Prod Endpoint Target: `https://white-bear-backend.vercel.app` (Live backend hosted on Vercel).
 
