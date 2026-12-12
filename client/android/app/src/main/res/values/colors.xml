@@ -1,0 +1,6 @@
+<resources>
+
+    <!-- Same as colors.teal in src/styles/Themes.jsx (splash background). -->
+    <color name="splash_background">#127F7A</color>
+
+</resources>

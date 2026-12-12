@@ -1,10 +1,11 @@
 /**
  * @file journal.controller.js
  * @module controllers/journalController
- * @description Daily journal entries and weekly reviews (one per day / calendar week, saved as an upsert).
+ * @description Daily journal entries and weekly reviews (one per day / calendar week, final once saved).
  */
 
 const Journal = require('../models/journal.schema');
+const AppError = require('../errors/app-error');
 const { assertActiveAccess } = require('../services/creation-limit.service');
 const {
   JOURNAL_TYPES,
@@ -31,7 +32,7 @@ const weekBoundaries = (date) => {
 /**
  * @route  POST /api/v1/journal/create-new-journal
  * @body   { journalType?: 'DAILY'|'WEEKLY', targetDate?, ...fields of that type }
- * Saves today's (or the given day's) entry; saving again the same day/week replaces it.
+ * Saves today's (or the given day's) entry. A saved entry cannot be changed: 409 on a second save.
  */
 exports.createJournal = async (req, res, next) => {
   try {
@@ -70,11 +71,19 @@ exports.createJournal = async (req, res, next) => {
 
     await assertActiveAccess(userId);
 
-    const journal = await Journal.findOneAndUpdate(
+    // Insert only: the upsert never touches an existing entry, and the unique index covers races.
+    const result = await Journal.updateOne(
       { userId, targetDate, journalType },
-      { $set: fields },
-      { returnDocument: 'after', upsert: true, runValidators: true, lean: true }
+      { $setOnInsert: fields },
+      { upsert: true, runValidators: true }
     );
+    if (!result.upsertedCount) {
+      throw new AppError(
+        'This entry is already saved and cannot be edited.',
+        409
+      );
+    }
+    const journal = await Journal.findById(result.upsertedId).lean();
 
     return res.status(200).json({
       success: true,
