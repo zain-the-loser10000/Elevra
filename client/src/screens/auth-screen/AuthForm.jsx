@@ -5,7 +5,8 @@
  * and password fields stay put, keeping what was typed, while the name, confirm and terms rows
  * unfold one after another (and the forgot link folds away); the button's label rolls over and
  * Auth draws the button and calls `submit` through the ref. Each finished field is reported through `onProgress(lit, complete)` so the
- * star above can rise. Log in opens Main; a new account hands its email to `onRegistered`.
+ * star above can rise. Log in opens Main, or the recovery screen for a deleted account; a new account hands its
+ * email to `onRegistered`.
  */
 
 import React, {
@@ -136,7 +137,11 @@ const AuthForm = (
         navigation.replace('Main');
       }
     } catch (error) {
-      toast.error(error.message);
+      if (error.code === 'ACCOUNT_DELETED') {
+        navigation.navigate('RecoverAccount', { password: form.password });
+      } else {
+        toast.error(error.message);
+      }
     }
   }, [validate, signup, dispatch, toast, reset, onRegistered, navigation]);
 

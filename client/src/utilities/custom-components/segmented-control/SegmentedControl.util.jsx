@@ -117,11 +117,13 @@ const SegmentedControl = ({
           },
         ],
       },
+      // Every position is listed: the native driver does not clamp colors past a range's ends.
       labels: options.map((_, i) => ({
         color: center.interpolate({
-          inputRange: [i - 1, i, i + 1],
-          outputRange: [textColor, activeTextColor, textColor],
-          extrapolate: 'clamp',
+          inputRange: options.map((option, j) => j),
+          outputRange: options.map((option, j) =>
+            i === j ? activeTextColor : textColor,
+          ),
         }),
       })),
     };

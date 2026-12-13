@@ -3,4 +3,7 @@
     <!-- Same as colors.teal in src/styles/Themes.jsx (splash background). -->
     <color name="splash_background">#127F7A</color>
 
+    <!-- Tint of the notification icon: colors.primaryLight. -->
+    <color name="notification">#02733F</color>
+
 </resources>

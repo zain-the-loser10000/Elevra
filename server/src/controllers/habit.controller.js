@@ -33,6 +33,7 @@ const {
   normalizeTimes,
   ownedFilter,
   startOfUtcDay,
+  startOfToday,
 } = require('../helpers/validation.helper');
 
 const HABIT_NOT_FOUND = 'Habit not found.';
@@ -45,6 +46,20 @@ const scoreOf = (log) =>
       HABIT_ACTIONS.length) *
       100
   );
+
+/** True once every scheduled day, start to end, has all three actions done. */
+const isFinished = ({ startDate, endDate, selectedDays, trackingLogs }) => {
+  const full = new Set(
+    trackingLogs
+      .filter((log) => log.dailyScorePercentage === 100)
+      .map((log) => dayKey(log.date))
+  );
+  for (let time = +startDate; time <= +endDate; time += DAY_MS) {
+    const weekday = WEEKDAYS[(new Date(time).getUTCDay() + 6) % 7];
+    if (selectedDays.includes(weekday) && !full.has(dayKey(time))) return false;
+  }
+  return true;
+};
 
 /* -------------------------------------------------------------------------- */
 /* Input helpers                                                               */
@@ -85,7 +100,7 @@ const timelineDays = (timelineType, customDurationDays) => {
 };
 
 const endDateFor = (startDate, days) =>
-  new Date(startDate.getTime() + days * DAY_MS);
+  new Date(startDate.getTime() + (days - 1) * DAY_MS); // both ends count
 
 const parseNotifications = (input = {}, current = {}) => {
   const out = {};
@@ -153,7 +168,7 @@ exports.createHabit = async (req, res, next) => {
       'timeline'
     );
     const days = timelineDays(timelineType, body.customDurationDays);
-    const startDate = startOfUtcDay(new Date());
+    const startDate = startOfToday();
 
     const habitData = {
       category: requireEnum(body.category, HABIT_CATEGORY_VALUES, 'category'),
@@ -276,7 +291,7 @@ exports.updateHabit = async (req, res, next) => {
       body.customDurationDays !== undefined
     ) {
       const current = await Habit.findOne(filter)
-        .select('startDate timelineType')
+        .select('startDate timelineType status')
         .lean();
       if (!current) throw new AppError(HABIT_NOT_FOUND, 404);
       const timelineType =
@@ -288,6 +303,9 @@ exports.updateHabit = async (req, res, next) => {
         current.startDate,
         timelineDays(timelineType, body.customDurationDays)
       );
+      // A finished habit given more time runs again.
+      if (current.status === HABIT_STATUS.COMPLETED && !set.status)
+        set.status = HABIT_STATUS.ACTIVE;
     }
 
     if (Object.keys(set).length === 0) throw badRequest('Nothing to update.');
@@ -341,11 +359,12 @@ exports.toggleActionableCompletion = async (req, res, next) => {
     );
     const flag = `is${actionKey[0].toUpperCase()}${actionKey.slice(1)}Completed`;
 
-    const date = startOfUtcDay(
-      req.body?.targetDate ? new Date(req.body.targetDate) : new Date()
-    );
+    const today = startOfToday();
+    const date = req.body?.targetDate
+      ? startOfUtcDay(req.body.targetDate)
+      : today;
     if (Number.isNaN(date.getTime())) throw badRequest('Invalid target date.');
-    if (date > startOfUtcDay(new Date()))
+    if (date > today)
       throw badRequest('You cannot complete an action for a future day.');
 
     const habit = await Habit.findOne(filter)
@@ -397,11 +416,19 @@ exports.toggleActionableCompletion = async (req, res, next) => {
       trackingLogs: { $elemMatch: { date } },
     }).lean();
     const dailyScorePercentage = scoreOf(trackingLogs[0]);
-    const updated = await Habit.findOneAndUpdate(
+    let updated = await Habit.findOneAndUpdate(
       { ...filter, 'trackingLogs.date': date },
       { $set: { 'trackingLogs.$.dailyScorePercentage': dailyScorePercentage } },
       { returnDocument: 'after', lean: true }
     );
+
+    if (updated.status === HABIT_STATUS.ACTIVE && isFinished(updated)) {
+      updated = await Habit.findOneAndUpdate(
+        filter,
+        { $set: { status: HABIT_STATUS.COMPLETED } },
+        { returnDocument: 'after', lean: true }
+      );
+    }
 
     return res.status(200).json({
       success: true,

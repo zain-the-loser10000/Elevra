@@ -11,10 +11,11 @@ class AppError extends Error {
   /**
    * Creates an instance of AppError
    */
-  constructor(message, statusCode = 500) {
+  constructor(message, statusCode = 500, code) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
+    this.code = code; // lets the app act on a failure without reading its message
     
     // Maintain proper stack trace for where our error was thrown (only available on V8)
     if (Error.captureStackTrace) {

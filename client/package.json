@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
+    "android": "react-native run-android --active-arch-only",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-firebase/messaging": "^27.2.0",
     "@react-navigation/bottom-tabs": "^7.22.1",
     "@react-navigation/native": "^7.5.3",
     "@react-navigation/native-stack": "^7.21.2",
@@ -20,9 +22,14 @@
     "react-native": "0.89.0",
     "react-native-animatable": "^1.4.0",
     "react-native-gesture-handler": "^3.5.1",
+    "react-native-iap": "^17.6.2",
     "react-native-linear-gradient": "^2.8.3",
+    "react-native-nitro-image": "^0.15.2",
+    "react-native-nitro-modules": "^0.37.2",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.31.0",
+    "react-native-svg": "^15.16.2",
+    "react-native-vision-camera": "^5.2.5",
     "react-redux": "^9.3.1",
     "redux-persist": "^6.0.0"
   },
@@ -50,6 +57,16 @@
     "test-exclude": {
       ".": "^8.0.0",
       "minimatch": "^11.0.12"
+    },
+    "@grpc/grpc-js": "^1.14.7",
+    "css-what": "^8.1.0"
+  },
+  "codegenConfig": {
+    "name": "ElevraSpecs",
+    "type": "modules",
+    "jsSrcsDir": "src/native-modules",
+    "android": {
+      "javaPackageName": "com.elevra.app.specs"
     }
   }
 }

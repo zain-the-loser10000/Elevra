@@ -25,7 +25,7 @@ const {
 
 const {
   initGoalReminderScheduler,
-  initTrialReminderScheduler,
+  initPlanReminderScheduler,
   initHabitReminderScheduler,
 } = require('./src/services/notification.service');
 
@@ -34,6 +34,10 @@ const {
 } = require('./src/controllers/todo.controller');
 
 const { initAnalyticsSchedulers } = require('./src/workers/analytic.schedular');
+const {
+  purgeDeletedAccounts,
+  restoreApprovedAccounts,
+} = require('./src/services/account.service');
 
 // Import Routers
 const authRoutes = require('./src/routes/auth.route');
@@ -44,6 +48,7 @@ const analyticRoutes = require('./src/routes/analytic.route');
 const todoRoutes = require('./src/routes/todo.route');
 const journalRoutes = require('./src/routes/journal.route');
 const habitRoutes = require('./src/routes/habit.route');
+const notificationRoutes = require('./src/routes/notification.route');
 const subscriptionRoutes = require('./src/routes/subscription.route');
 const webhookRoutes = require('./src/routes/webhook.route');
 
@@ -65,6 +70,8 @@ app.use(cookieParser());
 app.use('/api/v1/webhook', webhookRoutes);
 
 // Body Parsers
+// A recovery appeal carries an ID photo and a video, so only it may be large. Parsed first.
+app.use('/api/v1/auth/recovery-appeal', express.json({ limit: '4.4mb' }));
 app.use(express.json({ limit: '20kb' }));
 app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 
@@ -180,6 +187,7 @@ app.use('/api/v1/analytic', analyticRoutes);
 app.use('/api/v1/todo', todoRoutes);
 app.use('/api/v1/journal', journalRoutes);
 app.use('/api/v1/habit', habitRoutes);
+app.use('/api/v1/notification', notificationRoutes);
 app.use('/api/v1/subscription', subscriptionRoutes);
 
 // 404 Handler
@@ -201,6 +209,7 @@ app.use((err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     message: err.message || 'Internal Server Error',
+    ...(statusCode < 500 && err.code && { code: err.code }),
     ...(ENV === 'development' && { stack: err.stack }),
   });
 });
@@ -238,7 +247,7 @@ async function initializeBackgroundServices() {
 
     // Notification Schedulers
     initGoalReminderScheduler();
-    initTrialReminderScheduler();
+    initPlanReminderScheduler();
     initHabitReminderScheduler();
     console.log('✅ Notification schedulers initialized');
 
@@ -249,6 +258,20 @@ async function initializeBackgroundServices() {
     } catch (e) {
       console.error('❌ Analytics scheduler failed:', e.message);
     }
+
+    // Approved recovery appeals whose wait is over
+    cron.schedule('*/5 * * * *', () =>
+      restoreApprovedAccounts().catch((error) =>
+        console.error('❌ Account restore failed:', error.message)
+      )
+    );
+
+    // Deleted accounts whose recovery window has closed
+    cron.schedule('0 * * * *', () =>
+      purgeDeletedAccounts().catch((error) =>
+        console.error('❌ Account purge failed:', error.message)
+      )
+    );
 
     // Daily Todo Rollover
     cron.schedule(
@@ -261,7 +284,7 @@ async function initializeBackgroundServices() {
           console.error('❌ Todo rollover failed:', err.message);
         }
       },
-      { timezone: 'UTC' }
+      { timezone: process.env.REMINDER_TIMEZONE || 'Asia/Karachi' }
     );
 
     console.log('🚀 All background services initialized');

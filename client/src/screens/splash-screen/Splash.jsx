@@ -17,6 +17,7 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import { theme } from '../../styles/Themes';
 import { useStore } from 'react-redux';
+import { RECOVERY_RESET } from '../../navigation/recovery';
 import { useSession } from '../../utilities/custom-hooks/custom-session/useSession.hook';
 import { useResponsive } from '../../utilities/custom-hooks/custom-responsive/useResponsive.hook';
 
@@ -128,7 +129,17 @@ const Splash = ({ navigation }) => {
       leaving = setTimeout(async () => {
         const signedIn = await session;
         if (cancelled) return;
-        const { onboardingSeen } = store.getState().app;
+        const { onboardingSeen, deletedAccount } = store.getState().app;
+        // Until it is recovered or gone for good, a deleted account opens on recovery.
+        if (
+          !signedIn &&
+          deletedAccount &&
+          (deletedAccount.recoverAt ||
+            new Date(deletedAccount.recoverUntil) > Date.now())
+        ) {
+          navigation.reset(RECOVERY_RESET);
+          return;
+        }
         navigation.replace(
           signedIn ? 'Main' : onboardingSeen ? 'Auth' : 'Onboarding',
         );

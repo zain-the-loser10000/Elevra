@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "539512361426",
+    "project_id": "elevra-1e9ab",
+    "storage_bucket": "elevra-1e9ab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:539512361426:android:4ffee61d57e58a956ef80b",
+        "android_client_info": {
+          "package_name": "com.elevra.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQ8Sk3MGbnsAFiZYkwwM30ZVe6iPsbqOs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

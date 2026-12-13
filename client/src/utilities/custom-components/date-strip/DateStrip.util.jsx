@@ -1,11 +1,12 @@
 /**
  * @file DateStrip.util.jsx
  * @module utilities/custom-components/date-strip/DateStrip
- * @description Scroll back through past days, today on the right. `isMarked(day)` puts a dot
- * under a day. Days are 'YYYY-MM-DD'; keep `onSelect` and `isMarked` stable.
+ * @description A row of days: `history` days up to and including `today`, then `future` days
+ * after it. With no future days today sits on the right; otherwise the row opens just before the
+ * selected day. `isMarked(day)` puts a dot under a day. Days are 'YYYY-MM-DD'; keep `onSelect` and `isMarked` stable.
  */
 
-import React, { memo, useCallback, useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   StyleSheet,
@@ -19,6 +20,14 @@ import { addDays, fromDay } from './date.utils';
 const { colors, typography } = theme;
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const PAD = 16;
+const ITEM = 56; // day width plus its side margins
+
+const getItemLayout = (_, index) => ({
+  length: ITEM,
+  offset: PAD + ITEM * index,
+  index,
+});
 
 const Day = memo(({ day, selected, marked, accent, onSelect }) => {
   const date = fromDay(day);
@@ -54,14 +63,19 @@ const DateStrip = ({
   onSelect,
   isMarked,
   history = 120,
+  future = 0,
   accent = colors.plum,
   style,
 }) => {
-  // Newest first: the inverted list then starts at today without scrolling.
+  // Past days only: newest first in an inverted list, which opens at today without scrolling.
   const days = useMemo(
-    () => Array.from({ length: history }, (_, i) => addDays(today, -i)),
-    [today, history],
+    () =>
+      Array.from({ length: history + future }, (_, i) =>
+        addDays(today, future ? i - history + 1 : -i),
+      ),
+    [today, history, future],
   );
+  const [first] = useState(() => Math.max(0, days.indexOf(selected) - 1));
 
   const renderDay = useCallback(
     ({ item }) => (
@@ -79,10 +93,12 @@ const DateStrip = ({
   return (
     <FlatList
       horizontal
-      inverted
+      inverted={!future}
       data={days}
       renderItem={renderDay}
       keyExtractor={day => day}
+      getItemLayout={getItemLayout}
+      initialScrollIndex={future ? first : undefined}
       style={[styles.strip, style]}
       contentContainerStyle={styles.content}
       showsHorizontalScrollIndicator={false}
@@ -101,7 +117,7 @@ const createStyles = () =>
     },
 
     content: {
-      paddingHorizontal: 16,
+      paddingHorizontal: PAD,
     },
 
     day: {

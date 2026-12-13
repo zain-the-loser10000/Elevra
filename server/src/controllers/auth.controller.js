@@ -36,9 +36,23 @@ const {
   isLoginLocked,
   recordFailedLogin,
   clearFailedLogins,
+  countAppeal,
+  refundAppeal,
 } = require('../services/auth-state.service');
 const { generateAlphanumericOTP } = require('../utils/otp.util');
-const { sendOtpEmail } = require('../utils/email.util');
+const { sendOtpEmail, sendAppealApprovedEmail } = require('../utils/email.util');
+const {
+  recoveryDeadline,
+  approveAppeal,
+  restoreAccount,
+} = require('../services/account.service');
+const { checkIdentity } = require('../services/gemini.service');
+const { rejectionReason, mediaType } = require('../helpers/identity.helper');
+const {
+  APPEALS_PER_DAY,
+  ID_IMAGE_MAX_BYTES,
+  SELFIE_VIDEO_MAX_BYTES,
+} = require('../constants/account.constant');
 
 const OTP_PATTERN = /^[0-9A-Za-z]{6}$/;
 const NAME_MIN = 3;
@@ -118,47 +132,143 @@ exports.register = async (req, res, next) => {
   }
 };
 
+/** The user whose email and password these are; otherwise throws, counting the failed attempt. */
+const authenticate = async (body) => {
+  const email = normalizeEmail(body?.email);
+  const password = body?.password;
+  if (!email || typeof password !== 'string' || !password) {
+    throw badRequest('Please provide your email and password.');
+  }
+
+  if (await isLoginLocked(email)) {
+    throw new AppError('Too many failed login attempts. Please try again in 15 minutes.', 429);
+  }
+
+  const user = await User.findOne({ email })
+    .select(`${USER_RESPONSE_FIELDS} isActive deletedAt recoverAt +password`)
+    .lean();
+  const passwordOk = await comparePassword(password, user?.password ?? (await dummyHashPromise));
+
+  if (!user || !passwordOk) {
+    await recordFailedLogin(email);
+    throw new AppError('Invalid email or password.', 401);
+  }
+  if (!user.isActive) throw new AppError('This account is deactivated.', 403);
+  return user;
+};
+
+// An approved appeal whose wait is over counts even before the scheduled job has run.
+const restoreDue = (user) => Boolean(user.recoverAt) && user.recoverAt <= new Date();
+
+/** Past its window a deleted account is as good as gone, even before it is purged. */
+const assertRecoverable = (user) => {
+  if (!user.recoverAt && recoveryDeadline(user.deletedAt) <= new Date()) {
+    throw new AppError('Invalid email or password.', 401);
+  }
+};
+
 /**
  * @route  POST /api/v1/auth/login
  * @body   { email, password }
- * Starts a session (ending any earlier one) and returns its token.
+ * Starts a session (ending any earlier one) and returns its token. A deleted account answers
+ * `ACCOUNT_DELETED` instead: it comes back only through a recovery appeal.
  */
 exports.login = async (req, res, next) => {
   try {
-    const { email: rawEmail, password } = req.body ?? {};
-    const email = normalizeEmail(rawEmail);
-    if (!email || typeof password !== 'string' || !password) {
-      throw badRequest('Please provide your email and password.');
-    }
+    const user = await authenticate(req.body);
+    const restored = Boolean(user.deletedAt) && restoreDue(user);
 
-    if (await isLoginLocked(email)) {
-      throw new AppError('Too many failed login attempts. Please try again in 15 minutes.', 429);
+    if (restored) {
+      await restoreAccount(user);
+    } else if (user.deletedAt) {
+      assertRecoverable(user);
+      await clearFailedLogins(user.email);
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_DELETED',
+        message: user.recoverAt
+          ? 'Your appeal is approved. Your account is not restored yet.'
+          : 'This account was deleted. You can appeal to recover it.',
+        recoverUntil: recoveryDeadline(user.deletedAt),
+        recoverAt: user.recoverAt ?? null,
+      });
     }
-
-    const user = await User.findOne({ email })
-      .select(`${USER_RESPONSE_FIELDS} isActive +password`)
-      .lean();
-    const passwordOk = await comparePassword(password, user?.password ?? (await dummyHashPromise));
-
-    if (!user || !passwordOk) {
-      await recordFailedLogin(email);
-      throw new AppError('Invalid email or password.', 401);
-    }
-    if (!user.isActive) throw new AppError('This account is deactivated.', 403);
 
     const [token] = await Promise.all([
       createSession(user._id),
-      clearFailedLogins(email),
+      clearFailedLogins(user.email),
       User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } }),
     ]);
     setSessionCookie(res, token);
 
     return res.status(200).json({
       success: true,
-      message: 'Login successful!',
+      message: restored ? 'Welcome back! Your account has been recovered.' : 'Login successful!',
       token,
       expiresIn: SESSION_TTL_SECONDS,
       user: formatUser(user),
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
+ * @route  POST /api/v1/auth/recovery-appeal
+ * @body   { email, password, consent: true, idImage, selfieVideo }  (media as base64)
+ * Checks a government ID against a selfie video and the account's name. The media lives only as long
+ * as this request: it is never written to disk, the database, Redis or a log.
+ */
+exports.appealRecovery = async (req, res, next) => {
+  try {
+    const user = await authenticate(req.body);
+    if (!user.deletedAt) throw new AppError('This account is not deleted. Just log in.', 409);
+    assertRecoverable(user);
+    if (user.recoverAt) {
+      return res.status(200).json({
+        success: true,
+        message: 'Your appeal is already approved.',
+        recoverAt: user.recoverAt,
+      });
+    }
+
+    const { consent, idImage, selfieVideo } = req.body;
+    if (consent !== true) throw badRequest('Please agree to the identity check.');
+    const idImageType = mediaType(idImage, ['image/jpeg', 'image/png'], ID_IMAGE_MAX_BYTES);
+    if (!idImageType) throw badRequest('The ID photo could not be read. Please take it again.');
+    if (!mediaType(selfieVideo, ['video/mp4'], SELFIE_VIDEO_MAX_BYTES)) {
+      throw badRequest('The video could not be read. Please record it again.');
+    }
+
+    const attempts = await countAppeal(user.email);
+    if (attempts > APPEALS_PER_DAY) {
+      throw new AppError('Too many attempts. Please try again in 24 hours.', 429);
+    }
+
+    let seen;
+    try {
+      seen = await checkIdentity({ idImage, idImageType, selfieVideo });
+    } catch (error) {
+      await refundAppeal(user.email);
+      throw error;
+    }
+
+    const reason = rejectionReason(seen, user.fullName);
+    if (reason) {
+      const left = APPEALS_PER_DAY - attempts;
+      throw new AppError(
+        `${reason} ${left ? `Attempts left today: ${left}.` : 'No attempts left today.'}`,
+        422
+      );
+    }
+
+    const recoverAt = await approveAppeal(user._id);
+    await sendAppealApprovedEmail(user.email, user.fullName, recoverAt);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Appeal approved. Your account will be restored in 24 hours.',
+      recoverAt,
     });
   } catch (error) {
     return next(error);
@@ -341,7 +451,8 @@ exports.resetPassword = async (req, res, next) => {
     const password = await hashDifferentPassword(newPassword, user.password);
 
     if (!(await consumeResetToken(email, resetToken))) throw invalid();
-    await User.updateOne({ _id: user._id }, { $set: { password } });
+    // A new password also stops a recovery that someone else may have asked for.
+    await User.updateOne({ _id: user._id }, { $set: { password, recoverAt: null } });
     await Promise.all([revokeUserSessions(user._id), clearFailedLogins(email)]);
     clearSessionCookie(res);
 

@@ -75,6 +75,13 @@ const startOfUtcDay = (date) => {
   return d;
 };
 
+const todayFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: process.env.REMINDER_TIMEZONE || 'Asia/Karachi',
+});
+
+/** Today's date where the users are, stored like every date-only value: at UTC midnight. */
+const startOfToday = () => new Date(todayFormat.format(new Date()));
+
 module.exports = {
   DAY_MS,
   badRequest,
@@ -85,4 +92,5 @@ module.exports = {
   normalizeTimes,
   ownedFilter,
   startOfUtcDay,
+  startOfToday,
 };

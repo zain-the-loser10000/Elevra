@@ -5,11 +5,6 @@
  */
 
 const User = require('../models/user.schema');
-const Goal = require('../models/goal.schema');
-const Habit = require('../models/habit.schema');
-const Todo = require('../models/todo.schema');
-const Journal = require('../models/journal.schema');
-const Analytics = require('../models/analytic.schema');
 const AppError = require('../errors/app-error');
 const {
   USER_RESPONSE_FIELDS,
@@ -18,7 +13,9 @@ const {
 const { clearSessionCookie } = require('../helpers/session.helper');
 const { revokeUserSessions } = require('../services/session.service');
 const { clearAuthState } = require('../services/auth-state.service');
-const { polarRequest } = require('../config/polar.config');
+const { sendAccountDeletedEmail } = require('../utils/email.util');
+const { softDeleteAccount } = require('../services/account.service');
+const { RECOVERY_DAYS } = require('../constants/account.constant');
 
 const NAME_MIN = 3;
 const NAME_MAX = 80;
@@ -83,50 +80,24 @@ exports.updateProfile = async (req, res, next) => {
 
 /**
  * @route  DELETE /api/v1/user/account
- * Permanently deletes the account, all of its data and its Redis session/auth state.
+ * Deletes the account and signs it out everywhere. It can be recovered by an appeal within
+ * `RECOVERY_DAYS`; see account.service.
  */
 exports.deleteAccount = async (req, res, next) => {
   try {
-    const { userId, email } = req.user;
+    const { userId, email, fullName } = req.user;
 
-    // End billing first: deleting the account must never leave a subscription charging the card.
-    const { polarSubscriptionId } =
-      (await User.findById(userId).select('polarSubscriptionId').lean()) ?? {};
-    if (polarSubscriptionId) {
-      try {
-        await polarRequest('DELETE', `/subscriptions/${polarSubscriptionId}`);
-      } catch (billingError) {
-        // 403: already canceled/revoked, 404: no longer exists. Both mean nothing is left to bill.
-        if (![403, 404].includes(billingError.status)) {
-          console.error(
-            '❌ [Polar] Revoke on account deletion failed:',
-            billingError.message
-          );
-          throw new AppError(
-            'Could not cancel your subscription, so the account was not deleted. Please try again.',
-            502
-          );
-        }
-      }
-    }
-
-    const deleted = await User.findByIdAndDelete(userId).select('_id').lean();
-    if (!deleted) throw new AppError('User not found or already deleted.', 404);
-
-    await Promise.all([
-      revokeUserSessions(userId),
-      clearAuthState(email),
-      Goal.deleteMany({ userId }),
-      Todo.deleteMany({ userId }),
-      Journal.deleteMany({ userId }),
-      Habit.deleteMany({ userId }),
-      Analytics.deleteMany({ userId }),
-    ]);
+    const { canceledPlan, recoverUntil } = await softDeleteAccount(userId);
+    await Promise.all([revokeUserSessions(userId), clearAuthState(email)]);
     clearSessionCookie(res);
+    // Never fails the request: the account is already deleted.
+    await sendAccountDeletedEmail(email, fullName, { canceledPlan, recoverUntil });
 
     return res.status(200).json({
       success: true,
-      message: 'Your account has been permanently deleted.',
+      message: `Your account has been deleted. You have ${RECOVERY_DAYS} days to recover it.`,
+      recoverUntil,
+      email: req.user.email,
     });
   } catch (error) {
     return next(error);

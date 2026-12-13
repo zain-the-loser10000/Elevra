@@ -12,6 +12,7 @@ const Journal = require('../models/journal.schema');
 const Todo = require('../models/todo.schema');
 const { GOAL_STATUS } = require('../constants/goal.constant');
 const { HABIT_STATUS } = require('../constants/habit.constant');
+const { hasAccess } = require('../helpers/subscription.helper');
 const geminiService = require('../services/gemini.service');
 const { RANGE_DAYS, RANGE_MODES } = require('../constants/analytic.constant');
 const { getRedisClient, redisKeyPrefix } = require('../config/redis.config');
@@ -481,14 +482,16 @@ const runAnalyticsPipeline = async (
   const stats = { users: 0, failed: 0, timedOut: false };
 
   try {
-    for await (const { _id } of User.find({ isActive: true })
-      .select('_id')
+    for await (const user of User.find({ isActive: true, deletedAt: null })
+      .select('subscriptionPlan subscriptionStatus trialExpiresAt')
       .lean()
       .cursor()) {
       if (Date.now() > deadline) {
         stats.timedOut = true;
         break;
       }
+      if (!hasAccess(user)) continue; // no AI spend once access has ended
+      const { _id } = user;
       stats.users++;
       // Pipelines of one user are independent, so they run side by side; users go one at a time.
       const results = await Promise.allSettled(

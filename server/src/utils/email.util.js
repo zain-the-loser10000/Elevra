@@ -4,6 +4,7 @@
  * @description Nodemailer transport and branded, email-client-safe templates for Elevra transactional mail.
  */
 
+const path = require('path');
 const nodemailer = require('nodemailer');
 
 const REQUIRED_ENV = ['EMAIL_HOST', 'EMAIL_PORT', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM'];
@@ -22,17 +23,25 @@ const OTP_TTL_LABEL =
     ? `${OTP_TTL_SECONDS / 60} minute${OTP_TTL_SECONDS === 60 ? '' : 's'}`
     : `${OTP_TTL_SECONDS} seconds`;
 
-/** Elevra brand palette (matches the North Star logo). */
+/** The app's palette (client/src/styles/Themes.jsx). */
 const BRAND = {
-  green: '#0B3D2E',
-  greenSoft: '#0E4636',
-  gold: '#D9A94E',
-  goldLight: '#F6DC9A',
-  cream: '#F6F1E7',
-  page: '#F3F1EC',
-  ink: '#1F2A26',
-  muted: '#5F6B66',
-  line: '#E6E1D6',
+  green: '#014E31',
+  teal: '#127F7A',
+  plum: '#7E5AA0',
+  gold: '#F9C034',
+  cream: '#FDEF94',
+  creamSoft: '#FFFBE0',
+  page: '#EAF5EC',
+  ink: '#0A2619',
+  muted: '#5F7568',
+  line: '#E1ECE4',
+};
+
+/** Sent with every mail and shown by its content id, so it needs no hosted image. */
+const LOGO = {
+  filename: 'elevra.png',
+  path: path.join(__dirname, '../assets/logo.png'),
+  cid: 'elevra-logo',
 };
 
 const FONT_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -62,6 +71,7 @@ exports.sendEmail = async ({ to, subject, html, text }) => {
       subject,
       html,
       text,
+      attachments: [LOGO],
     });
     console.log(`📡 Email sent | To: [${to}] | MsgId: [${info.messageId}]`);
     return true;
@@ -106,10 +116,10 @@ exports.getEmailTemplate = (content, title = 'Elevra', preheader = '') => `<!DOC
 
           <!-- Header -->
           <tr>
-            <td align="center" style="background-color:${BRAND.green};padding:36px 40px 32px;">
-              <div style="font-size:30px;line-height:1;color:${BRAND.goldLight};">&#10022;</div>
-              <div style="margin-top:10px;font-family:${FONT_SERIF};font-size:28px;letter-spacing:3px;color:#ffffff;">Elevra</div>
-              <div style="margin-top:8px;font-family:${FONT_SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${BRAND.gold};">Rise, one day at a time</div>
+            <td align="center" style="background-color:${BRAND.green};background-image:linear-gradient(135deg, ${BRAND.plum}, ${BRAND.teal} 55%, ${BRAND.green});padding:32px 40px 28px;">
+              <img src="cid:${LOGO.cid}" width="72" height="72" alt="Elevra" style="display:block;border:0;width:72px;height:72px;" />
+              <div style="margin-top:12px;font-family:${FONT_SERIF};font-size:28px;letter-spacing:3px;color:#ffffff;">Elevra</div>
+              <div style="margin-top:8px;font-family:${FONT_SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${BRAND.cream};">Rise, one day at a time</div>
             </td>
           </tr>
           <tr><td style="height:4px;line-height:4px;font-size:0;background-color:${BRAND.gold};">&nbsp;</td></tr>
@@ -188,7 +198,7 @@ const sendOtpEmail = async (purpose, toEmail, fullName, otp) => {
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
-        <td align="center" style="background-color:${BRAND.cream};border:1px solid ${BRAND.goldLight};border-radius:12px;padding:28px 16px;">
+        <td align="center" style="background-color:${BRAND.creamSoft};border:1px solid ${BRAND.gold};border-radius:12px;padding:28px 16px;">
           <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${BRAND.muted};">${copy.label}</div>
           <div class="otp" style="margin-top:12px;font-family:${FONT_MONO};font-size:36px;font-weight:700;letter-spacing:12px;color:${BRAND.green};">${code}</div>
           <div style="margin-top:12px;font-size:13px;color:${BRAND.muted};">Expires in <strong style="color:${BRAND.ink};">${minutes}</strong> &middot; Case-sensitive</div>
@@ -222,3 +232,113 @@ const sendOtpEmail = async (purpose, toEmail, fullName, otp) => {
 };
 
 exports.sendOtpEmail = sendOtpEmail;
+
+const formatMoment = (date, withTime) =>
+  date.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    ...(withTime && { hour: 'numeric', minute: '2-digit', hour12: true }),
+    timeZone: process.env.REMINDER_TIMEZONE || 'Asia/Karachi',
+  });
+
+/** A notice about the account: a heading, paragraphs, one of them highlighted, and a warning. */
+const sendAccountNotice = (
+  toEmail,
+  fullName,
+  { subject, heading, preheader, paragraphs, highlight, warning }
+) => {
+  const name = fullName?.trim() || 'there';
+  const paragraph = (text, color = BRAND.muted) =>
+    `<p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:${color};">${escapeHtml(text)}</p>`;
+
+  const content = `
+    <h1 style="margin:0 0 16px;font-family:${FONT_SERIF};font-size:26px;font-weight:normal;line-height:1.3;color:${BRAND.green};">
+      ${heading}
+    </h1>
+    ${paragraph(`Hi ${name},`, BRAND.ink)}
+    ${paragraphs.map((text) => paragraph(text)).join('')}
+    ${
+      highlight
+        ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:16px;">
+      <tr><td style="background-color:${BRAND.creamSoft};border:1px solid ${BRAND.gold};border-radius:12px;padding:18px 20px;font-size:14px;line-height:1.7;color:${BRAND.ink};">${escapeHtml(highlight)}</td></tr>
+    </table>`
+        : ''
+    }
+    <p style="margin:12px 0 0;font-size:14px;line-height:1.7;color:${BRAND.muted};">${escapeHtml(warning)}</p>
+  `;
+
+  const text = [
+    `Hi ${name},`,
+    ...paragraphs.flatMap((line) => ['', line]),
+    ...(highlight ? ['', highlight] : []),
+    '',
+    warning,
+    '— Elevra · Rise, one day at a time',
+  ].join('\n');
+
+  return exports.sendEmail({
+    to: toEmail,
+    subject,
+    html: exports.getEmailTemplate(content, heading, preheader),
+    text,
+  });
+};
+
+/**
+ * Says goodbye after an account is deleted: what happens to the data and billing, and how long the
+ * account can still be recovered.
+ *
+ * @param {{ canceledPlan: boolean, recoverUntil: Date }} details
+ */
+exports.sendAccountDeletedEmail = (
+  toEmail,
+  fullName,
+  { canceledPlan, recoverUntil }
+) => {
+  const until = formatMoment(recoverUntil);
+  return sendAccountNotice(toEmail, fullName, {
+    subject: 'Your Elevra account has been deleted',
+    heading: 'Your account has been deleted',
+    preheader: `You can recover it until ${until}.`,
+    paragraphs: [
+      'As you asked, we have deleted your Elevra account. Your goals, habits, tasks, journal entries and insights are hidden and you will not get reminders any more.',
+      ...(canceledPlan
+        ? [
+            'Your subscription will not renew, so you will not be charged again. Payments already made are not refunded automatically.',
+          ]
+        : []),
+      'Thank you for letting Elevra be part of your days. The progress you made still belongs to you.',
+    ],
+    highlight: `Changed your mind? Open the app before ${until} and appeal to recover your account. We check a video selfie against your government ID, then everything comes back as you left it. After that date it is erased for good.`,
+    warning: `Didn't delete your account? Change your password with "Forgot password" and write to us at ${SUPPORT_EMAIL}.`,
+  });
+};
+
+/** Sent when an appeal passes, so the real owner can stop one they did not make. */
+exports.sendAppealApprovedEmail = (toEmail, fullName, recoverAt) => {
+  const when = formatMoment(recoverAt, true);
+  return sendAccountNotice(toEmail, fullName, {
+    subject: 'Your Elevra recovery appeal was approved',
+    heading: 'Your appeal was approved',
+    preheader: `Your account returns on ${when}.`,
+    paragraphs: [
+      'Your identity check passed. For your security there is a 24 hour wait before the account is restored.',
+      'Your ID photo and video were used only for this check and were not saved by Elevra.',
+    ],
+    highlight: `Your account will be restored on ${when}. Log in after that.`,
+    warning: `Wasn't you? Reset your password with "Forgot password" before then. That cancels the recovery. Then write to us at ${SUPPORT_EMAIL}.`,
+  });
+};
+
+exports.sendAccountRestoredEmail = (toEmail, fullName) =>
+  sendAccountNotice(toEmail, fullName, {
+    subject: 'Your Elevra account is back',
+    heading: 'Your account is back',
+    preheader: 'Log in to pick up where you left off.',
+    paragraphs: [
+      'Your account has been restored with your goals, habits, tasks, journal entries and insights. Log in to pick up where you left off.',
+      'A subscription you had does not start renewing again by itself. You can turn it back on from the Subscription screen.',
+    ],
+    warning: `Wasn't you? Change your password with "Forgot password" and write to us at ${SUPPORT_EMAIL}.`,
+  });

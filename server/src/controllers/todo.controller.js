@@ -18,6 +18,7 @@ const {
   requireText,
   ownedFilter,
   startOfUtcDay,
+  startOfToday,
 } = require('../helpers/validation.helper');
 
 const TODO_NOT_FOUND = 'Target to-do item could not be found.';
@@ -40,10 +41,10 @@ const rolloverOverdueTodos = (scope = {}) =>
     {
       ...scope,
       isCompleted: false,
-      targetDate: { $lt: startOfUtcDay(new Date()) },
+      targetDate: { $lt: startOfToday() },
     },
     {
-      $set: { targetDate: startOfUtcDay(new Date()) },
+      $set: { targetDate: startOfToday() },
       $inc: { rolloverCount: 1 },
     }
   );
@@ -64,7 +65,7 @@ exports.createTodo = async (req, res, next) => {
     const isGoalTodo = body.todoType === TODO_TYPES.GOAL;
     const targetDate = body.targetDate
       ? parseDate(body.targetDate)
-      : startOfUtcDay(new Date());
+      : startOfToday();
 
     if (isGoalTodo) {
       if (

@@ -29,11 +29,15 @@ const userSchema = new Schema(
     isEmailVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     lastLogin: { type: Date, default: null },
+    // Set when the owner deletes the account; it can be recovered for a while, then it is erased.
+    deletedAt: { type: Date, default: null },
+    recoverAt: { type: Date, default: null }, // an approved appeal restores the account then
 
     // Subscription & Billing (Polar)
     polarCustomerId: { type: String, default: null },
     polarSubscriptionId: { type: String, default: null },
     polarProductId: { type: String, default: null },
+    googlePurchaseToken: { type: String, default: null }, // Android app purchases
     subscriptionPlan: {
       type: String,
       enum: SUBSCRIPTION_PLANS,
@@ -63,6 +67,18 @@ userSchema.index({ email: 1 }, { unique: true, sparse: true });
 
 // Trial reminder sweep, and webhook lookups by Polar customer
 userSchema.index({ subscriptionPlan: 1, trialExpiresAt: 1 });
+userSchema.index(
+  { deletedAt: 1 },
+  { partialFilterExpression: { deletedAt: { $type: 'date' } } }
+);
+userSchema.index(
+  { recoverAt: 1 },
+  { partialFilterExpression: { recoverAt: { $type: 'date' } } }
+);
+userSchema.index(
+  { googlePurchaseToken: 1 },
+  { partialFilterExpression: { googlePurchaseToken: { $type: 'string' } } }
+);
 userSchema.index(
   { polarCustomerId: 1 },
   { partialFilterExpression: { polarCustomerId: { $type: 'string' } } }

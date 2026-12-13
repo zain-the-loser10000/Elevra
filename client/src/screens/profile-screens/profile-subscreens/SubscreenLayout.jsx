@@ -2,7 +2,8 @@
  * @file SubscreenLayout.jsx
  * @module screens/profile-screens/profile-subscreens/SubscreenLayout
  * @description Frame of every profile subscreen: back button, title, scrolling body and a footer
- * that stays above the keyboard.
+ * that stays above the keyboard. `top` stays put under the title; a new `scrollKey` starts the
+ * body from the top again.
  */
 
 import React from 'react';
@@ -23,13 +24,24 @@ const { colors, typography, tones } = theme;
 
 const BACK = require('../../../assets/icons/back.png');
 
-const SubscreenLayout = ({ title, onBack, footer, children }) => {
+const SubscreenLayout = ({
+  title,
+  onBack,
+  footer,
+  top,
+  scrollKey,
+  background = tones.analytics.background,
+  children,
+}) => {
   const insets = useSafeAreaInsets();
 
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={[
+        styles.screen,
+        { paddingTop: insets.top, backgroundColor: background },
+      ]}
     >
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
@@ -41,9 +53,13 @@ const SubscreenLayout = ({ title, onBack, footer, children }) => {
         >
           <Image source={BACK} style={styles.backIcon} />
         </TouchableOpacity>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
       </View>
+      {top}
       <ScrollView
+        key={scrollKey}
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -63,7 +79,6 @@ const createStyles = () =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: tones.analytics.background,
     },
 
     header: {
@@ -90,6 +105,7 @@ const createStyles = () =>
     },
 
     title: {
+      flex: 1,
       color: colors.ink,
       fontFamily: typography.bold,
       fontSize: 20,

@@ -17,6 +17,12 @@ const hasPaidAccess = (user) =>
   PAID_PLANS.includes(user.subscriptionPlan) &&
   PAID_SUBSCRIPTION_STATUSES.includes(user.subscriptionStatus);
 
+/** True while the app may be used: a live paid plan, or a free trial that has not run out. */
+const hasAccess = (user) =>
+  hasPaidAccess(user) ||
+  (user.subscriptionPlan === SUBSCRIPTION_PLAN.FREE_TRIAL &&
+    !(user.trialExpiresAt && new Date(user.trialExpiresAt) < new Date()));
+
 /** What to store once a subscription has ended: back to the free-trial plan, nothing left to bill. */
 const endedFields = (endedAt) => ({
   subscriptionPlan: SUBSCRIPTION_PLAN.FREE_TRIAL,
@@ -73,4 +79,10 @@ const subscriptionFields = (subscription) => {
   };
 };
 
-module.exports = { hasPaidAccess, subscriptionFields, endedFields, field };
+module.exports = {
+  hasAccess,
+  hasPaidAccess,
+  subscriptionFields,
+  endedFields,
+  field,
+};

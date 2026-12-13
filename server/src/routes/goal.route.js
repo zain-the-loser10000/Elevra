@@ -6,7 +6,11 @@
 
 const express = require('express');
 const goalController = require('../controllers/goal.controller');
-const { protect, aiLimiter } = require('../middlewares/auth.middleware');
+const {
+  protect,
+  requireAccess,
+  aiLimiter,
+} = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 
@@ -17,14 +21,28 @@ router.get('/get-user-goals', goalController.getAllGoals);
 
 router.post(
   '/generate-ai-description',
+  requireAccess,
   aiLimiter,
   goalController.generateAiDescription
 );
 router.post('/generate-new-goal', aiLimiter, goalController.generateNewGoal);
 
-router.patch('/update-goal/:goalId', goalController.updateGoal);
-router.patch('/mark-goal-completed/:goalId', goalController.markGoalCompleted);
-router.patch('/:goalId/task/:taskId', goalController.toggleTaskStatus);
+router.patch(
+  '/update-goal/:goalId',
+  requireAccess,
+  aiLimiter,
+  goalController.updateGoal
+);
+router.patch(
+  '/mark-goal-completed/:goalId',
+  requireAccess,
+  goalController.markGoalCompleted
+);
+router.patch(
+  '/:goalId/task/:taskId',
+  requireAccess,
+  goalController.toggleTaskStatus
+);
 
 router.delete('/delete-goal/:goalId', goalController.deleteGoal);
 

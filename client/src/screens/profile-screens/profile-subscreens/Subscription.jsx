@@ -1,18 +1,22 @@
 /**
  * @file Subscription.jsx
  * @module screens/profile-screens/profile-subscreens/Subscription
- * @description The current plan from the server. Paying and managing happen on Polar's pages in
- * the browser, so the status is read again when the app comes back.
+ * @description The current plan from the server. On Android, buying and managing go through
+ * Google Play; elsewhere through Polar's pages in the browser. The status is read again when the
+ * app comes back.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
+import { useDispatch, useSelector } from 'react-redux';
+import { selectUser, validateSession } from '../../../redux/slices/Auth.slice';
 import { request } from '../../../redux/util/Request.util';
 import { theme } from '../../../styles/Themes';
 import GradientButton from '../../../utilities/custom-components/gradient-button/GradientButton.util';
 import Skeleton from '../../../utilities/custom-components/skeleton/Skeleton.util';
 import { useToast } from '../../../utilities/custom-components/toast/Toast.util';
 import SubscreenLayout from './SubscreenLayout';
+import { PLAY, usePlayBilling } from './usePlayBilling';
 
 const { colors, typography } = theme;
 
@@ -28,10 +32,14 @@ const LOADING = [
   },
 ];
 
+const PLAY_SUBSCRIPTIONS =
+  'https://play.google.com/store/account/subscriptions?package=com.elevra.app';
+
 const day = date => new Date(date).toDateString();
 
 const Subscription = ({ navigation }) => {
   const toast = useToast();
+  const dispatch = useDispatch();
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState(null);
 
@@ -39,10 +47,11 @@ const Subscription = ({ navigation }) => {
     try {
       const { subscription } = await request('/subscription/status');
       setPlan(subscription);
+      dispatch(validateSession()); // the rest of the app reads the plan from here
     } catch (error) {
       toast.error(error.message);
     }
-  }, [toast]);
+  }, [dispatch, toast]);
 
   useEffect(() => {
     load();
@@ -67,9 +76,23 @@ const Subscription = ({ navigation }) => {
     [toast],
   );
 
+  const userId = useSelector(selectUser)?.userId;
+  const play = usePlayBilling(userId, load);
+
   const paid = plan && plan.plan !== 'free_trial' && plan.isPremium;
+  // Until the plans exist in Play Console, debug builds buy through Polar instead.
   const buy = key =>
-    openPage(key, '/subscription/create-subscription-checkout', { plan: key });
+    PLAY && (play.priceOf(key) || !__DEV__)
+      ? play.buy(key)
+      : openPage(key, '/subscription/create-subscription-checkout', {
+          plan: key,
+        });
+  const manage = () =>
+    plan.store === 'google'
+      ? Linking.openURL(PLAY_SUBSCRIPTIONS)
+      : openPage('portal', '/subscription/customer-portal');
+  const title = (key, name) =>
+    play.priceOf(key) ? `${name} · ${play.priceOf(key)}` : name;
 
   return (
     <SubscreenLayout
@@ -83,22 +106,22 @@ const Subscription = ({ navigation }) => {
             icon={SPARKLE}
             height={48}
             loading={busy === 'portal'}
-            onPress={() => openPage('portal', '/subscription/customer-portal')}
+            onPress={manage}
           />
         ) : (
           <>
             <GradientButton
-              title="Get yearly"
+              title={title('yearly', 'Get yearly')}
               icon={SPARKLE}
               height={48}
-              loading={busy === 'yearly'}
+              loading={busy === 'yearly' || play.buying === 'yearly'}
               onPress={() => buy('yearly')}
             />
             <GradientButton
-              title="Get monthly"
+              title={title('monthly', 'Get monthly')}
               icon={SPARKLE}
               height={48}
-              loading={busy === 'monthly'}
+              loading={busy === 'monthly' || play.buying === 'monthly'}
               onPress={() => buy('monthly')}
             />
           </>

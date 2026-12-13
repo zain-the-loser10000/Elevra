@@ -6,18 +6,22 @@
 
 const admin = require('firebase-admin');
 const { getMessaging } = require('firebase-admin/messaging');
-const crypto = require('crypto');
 const cron = require('node-cron');
 const Goal = require('../models/goal.schema');
 const Habit = require('../models/habit.schema');
+const Notification = require('../models/notification.schema');
 const Todo = require('../models/todo.schema');
 const User = require('../models/user.schema');
 const AppError = require('../errors/app-error');
 const { getRedisClient, redisKeyPrefix } = require('../config/redis.config');
 const { GOAL_STATUS } = require('../constants/goal.constant');
 const { HABIT_STATUS } = require('../constants/habit.constant');
-const { SUBSCRIPTION_PLAN } = require('../constants/subscription.constant');
-const { TRIAL_DAYS } = require('../config/auth.config');
+const {
+  SUBSCRIPTION_PLAN,
+  SUBSCRIPTION_STATUS,
+  PAID_PLANS,
+  PAID_SUBSCRIPTION_STATUSES,
+} = require('../constants/subscription.constant');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -66,6 +70,25 @@ const startOfLocalDay = (instant) => {
 
 const getCurrentDayName = () => localSlot(new Date()).day;
 const getCurrentTimeFormatted = () => localSlot(new Date()).time;
+
+/** Keeps delivered pushes for the app's list. A failure here never undoes a send. */
+const record = async (messages) => {
+  if (messages.length === 0) return;
+  try {
+    await Notification.insertMany(
+      messages.map(({ topic, notification, data }) => ({
+        userId: topic, // the topic is the user's id
+        type: data.type,
+        title: notification.title,
+        body: notification.body,
+        goalId: data.goalId,
+        habitId: data.habitId,
+      }))
+    );
+  } catch (error) {
+    console.error('❌ [Notifications] Not saved:', error.message);
+  }
+};
 
 /**
  * @description Core Driver: Dispatches live payloads via Firebase Cloud Messaging (FCM) using User Topics
@@ -130,6 +153,7 @@ const sendNotificationRaw = async (
 
   try {
     const messageId = await getMessaging().send(message);
+    await record([message]);
     return { success: true, id: messageId };
   } catch (error) {
     console.error('❌ FCM Error Details:', error.message);
@@ -239,6 +263,10 @@ const sendReminders = async (toSend, redis, stats, label) => {
       responses = batch.map(() => ({ success: false, error }));
     }
 
+    await record(
+      batch.filter((_, j) => responses[j].success).map((b) => b.message)
+    );
+
     const retryKeys = [];
     responses.forEach((response, j) => {
       if (response.success) return void stats.sent++;
@@ -262,12 +290,17 @@ const logReminderRun = (label, slot, stats) =>
  *
  * @returns {Promise<{matched: number, sent: number, skipped: number, failed: number}>}
  */
+// A deleted account keeps its goals and habits until it is purged, but hears nothing about them.
+const deletedUserIds = () =>
+  User.distinct('_id', { deletedAt: { $type: 'date' } });
+
 const dispatchGoalReminders = async (now = new Date()) => {
   const nowMs = now.getTime();
   const redis = await getRedisClient().catch(() => null);
   const slots = reminderSlots(nowMs, redis);
 
   const goals = await Goal.find({
+    userId: { $nin: await deletedUserIds() },
     status: GOAL_STATUS.ACTIVE,
     startDate: { $lte: now },
     $and: [
@@ -350,7 +383,9 @@ const buildHabitMessage = (habit, nowMs) => {
   const sound = HABIT_SOUNDS.has(habit.notifications.sound)
     ? habit.notifications.sound
     : null;
-  const channelId = `habit_reminders_${sound ?? 'ding'}`; // Android takes the sound from the channel
+  // Android takes the sound from the channel, so a silent habit needs the silent one.
+  const silent = habit.notifications.sound === 'silent';
+  const channelId = `habit_reminders_${sound ?? (silent ? 'silent' : 'ding')}`;
   const body =
     habit.habitType === 'make'
       ? `Time to start: ${truncate(habit.actionables.start, 140)}`
@@ -386,7 +421,7 @@ const buildHabitMessage = (habit, nowMs) => {
       payload: {
         aps: sound
           ? { sound: `${sound}.mp3` }
-          : habit.notifications.sound === 'silent'
+          : silent
             ? {}
             : { sound: 'default' },
       },
@@ -407,8 +442,9 @@ const dispatchHabitReminders = async (now = new Date()) => {
   const todayUtc = new Date(`${slots[0].date}T00:00:00Z`);
 
   const habits = await Habit.find({
+    userId: { $nin: await deletedUserIds() },
     status: HABIT_STATUS.ACTIVE,
-    startDate: { $lte: now },
+    startDate: { $lte: todayUtc },
     endDate: { $gte: startOfLocalDay(now) },
     $or: slotConditions(slots, (day, times) => ({
       'notifications.times': { $in: times },
@@ -464,59 +500,106 @@ const dispatchHabitReminders = async (now = new Date()) => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* Free-trial reminders                                                        */
+/* Plan ending reminders                                                       */
 /* -------------------------------------------------------------------------- */
 
-const TRIAL_REMINDER_HOUR = 10; // local time (REMINDER_TIMEZONE)
-const TRIAL_NUDGE_FIRST_DAY = 10;
-const TRIAL_PUSH_BATCH = 20;
+const PLAN_REMINDER_HOUR = 10; // local time (REMINDER_TIMEZONE)
+const PLAN_PUSH_BATCH = 20;
+const DAILY_FROM = 5; // a plan that is ending is mentioned every day from here
+const RENEWAL_NOTICE_DAYS = [3, 1];
 
-/**
- * What (if anything) a trial user should hear today. `trialDay` is 1 on the first day of the trial.
- * From day 10 on, each user gets two nudges on days picked deterministically from their id, plus one
- * notice the day after the trial ends.
- */
-const trialMessage = (userId, trialDay) => {
-  if (trialDay === TRIAL_DAYS + 1) {
+const inDays = (days) =>
+  days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+
+/** The push for a user whose trial or paid period is `daysLeft` calendar days from its end. */
+const planMessage = ({ kind, daysLeft }) => {
+  const data = (type) => ({ type, daysLeft });
+  if (kind === 'renews') {
+    return RENEWAL_NOTICE_DAYS.includes(daysLeft)
+      ? {
+          title: '💳 Premium renews soon',
+          body: `Your Premium plan renews ${inDays(daysLeft)}.`,
+          data: data('PLAN_RENEWING'),
+        }
+      : null;
+  }
+  const name = kind === 'trial' ? 'free trial' : 'Premium plan';
+  const prefix = kind === 'trial' ? 'TRIAL' : 'PLAN';
+  if (daysLeft === -1) {
     return {
-      title: '🚨 Free Trial Expired',
-      body: `Your ${TRIAL_DAYS}-day trial has ended and creating new goals, habits and todos is now locked. Upgrade to Premium to restore full access!`,
-      data: { type: 'TRIAL_EXPIRED_ALERT', daysPassed: trialDay },
+      title: `🚨 Your ${name} has ended`,
+      body: 'You can still view your data. Upgrade to keep adding and ticking off.',
+      data: data(`${prefix}_ENDED`),
     };
   }
-  if (trialDay < TRIAL_NUDGE_FIRST_DAY || trialDay > TRIAL_DAYS) return null;
-
-  const candidates = Array.from(
-    { length: TRIAL_DAYS - TRIAL_NUDGE_FIRST_DAY + 1 },
-    (_, i) => TRIAL_NUDGE_FIRST_DAY + i
-  );
-  const hash = crypto
-    .createHash('sha256')
-    .update(`${userId}-trial-nudge`)
-    .digest();
-  const first = hash.readUInt32BE(0) % candidates.length;
-  let second = hash.readUInt32BE(4) % candidates.length;
-  if (second === first) second = (first + 1) % candidates.length;
-
-  if (trialDay !== candidates[first] && trialDay !== candidates[second])
-    return null;
+  if (daysLeft < 0 || daysLeft > DAILY_FROM) return null;
   return {
-    title: '⚡ Lock In Your Routine',
-    body: `Your ${TRIAL_DAYS}-day free trial is wrapping up soon (Day ${trialDay}/${TRIAL_DAYS})! Upgrade now to keep creating goals, habits and todos uninterrupted.`,
-    data: { type: 'TRIAL_ACTIVE_NUDGE', daysPassed: trialDay },
+    title: `⏳ Your ${name} ends ${inDays(daysLeft)}`,
+    body:
+      kind === 'trial'
+        ? 'Upgrade to Premium to keep your goals, habits and tasks going.'
+        : 'Renew to keep your goals, habits and tasks going.',
+    data: data(`${prefix}_ENDING`),
   };
 };
 
-/**
- * Sends today's trial notices. Runs once per local day, from TRIAL_REMINDER_HOUR on (a Redis flag keeps
- * the every-minute cron from repeating it; without Redis it only fires in the first minutes of that hour).
- *
- * @returns {Promise<{ran: boolean, matched?: number, sent?: number, failed?: number}>}
- */
-const dispatchTrialReminders = async (now = new Date()) => {
+/** Trials, paid periods and ended plans whose end is close enough to mention. */
+const findPlanReminders = async (todayStart) => {
+  const from = new Date(todayStart.getTime() - DAY_MS);
+  const to = new Date(todayStart.getTime() + (DAILY_FROM + 1) * DAY_MS);
+  const window = { $gte: from, $lt: to };
+
+  const users = await User.find({
+    isActive: true,
+    deletedAt: null,
+    $or: [
+      {
+        subscriptionPlan: SUBSCRIPTION_PLAN.FREE_TRIAL,
+        trialExpiresAt: window,
+      },
+      {
+        subscriptionPlan: { $in: PAID_PLANS },
+        subscriptionStatus: { $in: PAID_SUBSCRIPTION_STATUSES },
+        currentPeriodEnd: window,
+      },
+      {
+        subscriptionPlan: SUBSCRIPTION_PLAN.FREE_TRIAL,
+        subscriptionStatus: SUBSCRIPTION_STATUS.CANCELED,
+        subscriptionEndsAt: window,
+      },
+    ],
+  })
+    .select(
+      'subscriptionPlan subscriptionStatus trialExpiresAt currentPeriodEnd cancelAtPeriodEnd subscriptionEndsAt'
+    )
+    .lean();
+
+  return users.flatMap((user) => {
+    const paid = PAID_PLANS.includes(user.subscriptionPlan);
+    // Someone who has paid before is told about Premium, not about the old trial.
+    const lapsed = !paid && user.subscriptionEndsAt;
+    const end = paid
+      ? user.currentPeriodEnd
+      : (user.subscriptionEndsAt ?? user.trialExpiresAt);
+    if (!end) return [];
+    const daysLeft = Math.round((startOfLocalDay(end) - todayStart) / DAY_MS);
+    if (lapsed && daysLeft !== -1) return [];
+    const kind = paid
+      ? user.cancelAtPeriodEnd
+        ? 'premium'
+        : 'renews'
+      : lapsed
+        ? 'premium'
+        : 'trial';
+    const message = planMessage({ kind, daysLeft });
+    return message ? [{ id: user._id, ...message }] : [];
+  });
+};
+
+const dispatchPlanReminders = async (now = new Date()) => {
   const { date, time } = localSlot(now);
   const hour = Number(time.slice(0, 2));
-  if (hour < TRIAL_REMINDER_HOUR) return { ran: false };
+  if (hour < PLAN_REMINDER_HOUR) return { ran: false };
 
   const redis = await getRedisClient().catch(() => null);
   const flagKey = `${redisKeyPrefix}:trial-reminders:${date}`;
@@ -525,41 +608,17 @@ const dispatchTrialReminders = async (now = new Date()) => {
       .sendCommand(['SET', flagKey, '1', 'NX', 'EX', '90000'])
       .catch(() => 'OK');
     if (claimed !== 'OK') return { ran: false };
-  } else if (hour !== TRIAL_REMINDER_HOUR || Number(time.slice(3)) > 4) {
+  } else if (hour !== PLAN_REMINDER_HOUR || Number(time.slice(3)) > 4) {
     return { ran: false };
   }
 
   try {
-    const todayStart = startOfLocalDay(now);
-    // Trials that end within the next days, or ended yesterday.
-    const users = await User.find({
-      isActive: true,
-      subscriptionPlan: SUBSCRIPTION_PLAN.FREE_TRIAL,
-      trialExpiresAt: {
-        $gte: new Date(todayStart.getTime() - 2 * DAY_MS),
-        $lt: new Date(
-          todayStart.getTime() +
-            (TRIAL_DAYS - TRIAL_NUDGE_FIRST_DAY + 2) * DAY_MS
-        ),
-      },
-    })
-      .select('_id trialExpiresAt')
-      .lean();
-
-    const jobs = users.flatMap((user) => {
-      const trialStart = startOfLocalDay(
-        new Date(user.trialExpiresAt.getTime() - TRIAL_DAYS * DAY_MS)
-      );
-      const trialDay = Math.round((todayStart - trialStart) / DAY_MS) + 1;
-      const message = trialMessage(user._id, trialDay);
-      return message ? [{ id: user._id, ...message }] : [];
-    });
-
+    const jobs = await findPlanReminders(startOfLocalDay(now));
     const stats = { ran: true, matched: jobs.length, sent: 0, failed: 0 };
-    for (let i = 0; i < jobs.length; i += TRIAL_PUSH_BATCH) {
+    for (let i = 0; i < jobs.length; i += PLAN_PUSH_BATCH) {
       const results = await Promise.allSettled(
         jobs
-          .slice(i, i + TRIAL_PUSH_BATCH)
+          .slice(i, i + PLAN_PUSH_BATCH)
           .map((job) =>
             sendNotificationRaw(
               job.id,
@@ -575,7 +634,7 @@ const dispatchTrialReminders = async (now = new Date()) => {
       );
     }
     console.log(
-      `💳 [Trial Reminders] ${date}: matched ${stats.matched}, sent ${stats.sent}, failed ${stats.failed}`
+      `💳 [Plan Reminders] ${date}: matched ${stats.matched}, sent ${stats.sent}, failed ${stats.failed}`
     );
     return stats;
   } catch (error) {
@@ -584,19 +643,14 @@ const dispatchTrialReminders = async (now = new Date()) => {
   }
 };
 
-/** Local / long-running servers: the daily check runs from the every-minute tick. */
-const initTrialReminderScheduler = () => {
+const initPlanReminderScheduler = () => {
   cron.schedule('* * * * *', () =>
-    dispatchTrialReminders().catch((error) =>
-      console.error('🚨 [Trial Reminders] Run failed:', error.message)
+    dispatchPlanReminders().catch((error) =>
+      console.error('🚨 [Plan Reminders] Run failed:', error.message)
     )
   );
 };
 
-/**
- * Local / long-running servers: checks goal reminders every minute.
- * On Vercel the same work runs through GET /api/v1/cron/goal-reminders instead.
- */
 const initGoalReminderScheduler = () => {
   cron.schedule('* * * * *', () =>
     dispatchGoalReminders().catch((error) =>
@@ -620,8 +674,8 @@ const initHabitReminderScheduler = () => {
 module.exports = {
   initGoalReminderScheduler,
   initHabitReminderScheduler,
-  initTrialReminderScheduler,
+  initPlanReminderScheduler,
   dispatchGoalReminders,
   dispatchHabitReminders,
-  dispatchTrialReminders,
+  dispatchPlanReminders,
 };

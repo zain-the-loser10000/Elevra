@@ -18,6 +18,7 @@ const router = express.Router();
 // Account
 router.post('/register', authLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
+router.post('/recovery-appeal', authLimiter, authController.appealRecovery);
 router.post('/logout', protect, authController.logout);
 
 // Email verification (signed in)

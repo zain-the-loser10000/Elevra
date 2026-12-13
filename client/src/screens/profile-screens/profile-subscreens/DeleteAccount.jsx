@@ -1,12 +1,14 @@
 /**
  * @file DeleteAccount.jsx
  * @module screens/profile-screens/profile-subscreens/DeleteAccount
- * @description Permanently delete the account, after an explicit tick and a confirmation.
+ * @description Delete the account, after an explicit tick and a confirmation. It can be recovered
+ * within 30 days by an identity check; the recovery screen opens right away.
  */
 
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useDispatch } from 'react-redux';
+import { RECOVERY_RESET } from '../../../navigation/recovery';
 import { deleteAccount } from '../../../redux/slices/Auth.slice';
 import { theme } from '../../../styles/Themes';
 import Checkbox from '../../../utilities/custom-components/checkbox/Checkbox.util';
@@ -40,7 +42,7 @@ const DeleteAccount = ({ navigation }) => {
     try {
       const { message } = await dispatch(deleteAccount()).unwrap();
       toast.success(message);
-      navigation.reset({ index: 0, routes: [{ name: 'Auth' }] });
+      navigation.reset(RECOVERY_RESET);
     } catch (error) {
       // The toast would be hidden behind an open modal.
       setAsking(false);
@@ -63,13 +65,15 @@ const DeleteAccount = ({ navigation }) => {
       }
     >
       <Text style={styles.text}>
-        Your goals, habits, to-dos, journals and insights will be erased, and
-        any subscription cancelled. This cannot be undone.
+        Your account is deleted and any subscription stops renewing. You have 30
+        days to recover it with a video selfie and a government ID, and it comes
+        back 24 hours after that check. After 30 days your goals, habits,
+        to-dos, journals and insights are erased for good.
       </Text>
       <Checkbox
         checked={agreed}
         onChange={setAgreed}
-        label="I understand this is permanent"
+        label="I understand what gets deleted"
       />
       <CustomModal
         visible={asking}
@@ -78,7 +82,7 @@ const DeleteAccount = ({ navigation }) => {
         iconColor={colors.error}
         iconBackground={colors.errorTint}
         title="Delete account?"
-        message="Everything will be erased for good."
+        message="You can appeal to recover it for 30 days."
         confirmText="Yes, delete it"
         onConfirm={submit}
         confirmProps={DANGER_BUTTON}

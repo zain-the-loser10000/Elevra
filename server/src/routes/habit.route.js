@@ -6,7 +6,11 @@
 
 const express = require('express');
 const habitController = require('../controllers/habit.controller');
-const { protect, aiLimiter } = require('../middlewares/auth.middleware');
+const {
+  protect,
+  requireAccess,
+  aiLimiter,
+} = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 
@@ -17,14 +21,20 @@ router.get('/get-all-habits', habitController.getAllHabits);
 
 router.post(
   '/generate-ai-habit-actionable',
+  requireAccess,
   aiLimiter,
   habitController.generateAiAssistedActionables
 );
 router.post('/generate-new-habit', habitController.createHabit);
 
-router.patch('/update-habit/:habitId', habitController.updateHabit);
+router.patch(
+  '/update-habit/:habitId',
+  requireAccess,
+  habitController.updateHabit
+);
 router.patch(
   '/mark-actionable-complete/:habitId',
+  requireAccess,
   habitController.toggleActionableCompletion
 );
 

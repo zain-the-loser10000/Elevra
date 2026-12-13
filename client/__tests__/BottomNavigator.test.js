@@ -3,6 +3,9 @@ import { act, create } from 'react-test-renderer';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Provider } from 'react-redux';
+import store from '../src/redux/store/Store.store';
+import { ToastProvider } from '../src/utilities/custom-components/toast/Toast.util';
 import BottomNavigator from '../src/navigation/BottomNavigator';
 
 const metrics = {
@@ -12,16 +15,38 @@ const metrics = {
 
 test('pressing a tab selects it', async () => {
   jest.useFakeTimers();
+  global.fetch = jest.fn(() =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () =>
+        Promise.resolve({
+          allGoals: [],
+          allHabits: [],
+          allTodos: [],
+          allJournals: [],
+          journalCategories: {
+            dailyPrompts: {},
+            weeklyPrompts: {},
+            metadata: {},
+          },
+        }),
+    }),
+  );
   let tree;
   await act(async () => {
     tree = create(
-      <GestureHandlerRootView>
-        <SafeAreaProvider initialMetrics={metrics}>
-          <NavigationContainer>
-            <BottomNavigator />
-          </NavigationContainer>
-        </SafeAreaProvider>
-      </GestureHandlerRootView>,
+      <Provider store={store}>
+        <GestureHandlerRootView>
+          <SafeAreaProvider initialMetrics={metrics}>
+            <ToastProvider>
+              <NavigationContainer>
+                <BottomNavigator />
+              </NavigationContainer>
+            </ToastProvider>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      </Provider>,
     );
   });
   const tab = label =>

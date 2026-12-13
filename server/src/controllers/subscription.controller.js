@@ -43,7 +43,7 @@ const callPolar = async (...args) => {
 };
 
 const STATUS_FIELDS =
-  'subscriptionPlan subscriptionStatus polarSubscriptionId currentPeriodStart currentPeriodEnd ' +
+  'subscriptionPlan subscriptionStatus polarSubscriptionId googlePurchaseToken currentPeriodStart currentPeriodEnd ' +
   'cancelAtPeriodEnd canceledAt subscriptionEndsAt cancellationReason trialExpiresAt ' +
   'lastRefundedAt lastRefundedAmount lastRefundedCurrency';
 
@@ -58,6 +58,8 @@ const formatSubscription = (user) => ({
   plan: user.subscriptionPlan,
   status: user.subscriptionStatus,
   isPremium: hasPaidAccess(user),
+  // Where a paid plan is managed: the Play Store or Polar's portal.
+  store: user.googlePurchaseToken ? 'google' : 'polar',
   cancelAtPeriodEnd: Boolean(user.cancelAtPeriodEnd),
   currentPeriodStart: user.currentPeriodStart ?? null,
   currentPeriodEnd: user.currentPeriodEnd ?? null,
@@ -179,9 +181,28 @@ exports.createPortalSession = async (req, res, next) => {
 /**
  * @route  GET /api/v1/subscription/status
  */
+// Polar's webhooks cannot reach localhost, so in development the plan is read from Polar instead.
+const syncFromPolar = async (userId) => {
+  const { items } = await callPolar(
+    'GET',
+    `/subscriptions/?external_customer_id=${userId}&active=true`
+  );
+  const own = items?.find(
+    (item) => item.customer?.external_id === String(userId)
+  );
+  if (own) {
+    await User.updateOne({ _id: userId }, { $set: subscriptionFields(own) });
+  }
+};
+
 exports.getStatus = async (req, res, next) => {
   try {
-    const user = await findSubscriber(req.user.userId);
+    const { userId } = req.user;
+    let user = await findSubscriber(userId);
+    if (process.env.NODE_ENV === 'development') {
+      await syncFromPolar(userId).catch(() => {}); // callPolar has logged it
+      user = await findSubscriber(userId);
+    }
     return res
       .status(200)
       .json({ success: true, subscription: formatSubscription(user) });

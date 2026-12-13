@@ -6,6 +6,7 @@
 
 const express = require('express');
 const subscriptionController = require('../controllers/subscription.controller');
+const googlePlayController = require('../controllers/google-play.controller');
 const { protect } = require('../middlewares/auth.middleware');
 
 const router = express.Router();
@@ -16,6 +17,7 @@ router.post(
   '/create-subscription-checkout',
   subscriptionController.createCheckoutSession
 );
+router.post('/google/verify', googlePlayController.verifyPurchase);
 router.post('/customer-portal', subscriptionController.createPortalSession);
 router.get('/status', subscriptionController.getStatus);
 router.post('/cancel', subscriptionController.cancelSubscription);

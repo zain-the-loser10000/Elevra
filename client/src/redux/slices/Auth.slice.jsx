@@ -7,7 +7,9 @@
  */
 
 import { createSlice } from '@reduxjs/toolkit';
-import { apiThunk } from '../util/ApiThunk.util';
+import CONFIG from '../config/Config.config';
+import { apiThunk, callThunk } from '../util/ApiThunk.util';
+import { request } from '../util/Request.util';
 
 // Not under `auth/`: the launch check must not put the auth buttons into loading.
 export const validateSession = apiThunk(
@@ -17,6 +19,10 @@ export const validateSession = apiThunk(
 );
 export const registerUser = apiThunk('auth/register', '/auth/register');
 export const loginUser = apiThunk('auth/login', '/auth/login');
+// Uploads an ID photo and a video, so it may take far longer than other requests.
+export const appealRecovery = callThunk('auth/appealRecovery', body =>
+  request('/auth/recovery-appeal', 'POST', body, CONFIG.APPEAL_TIMEOUT),
+);
 export const logoutUser = apiThunk('auth/logout', '/auth/logout');
 export const sendEmailVerification = apiThunk(
   'auth/sendEmailVerification',

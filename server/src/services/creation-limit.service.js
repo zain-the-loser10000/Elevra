@@ -12,6 +12,8 @@ const {
 } = require('../constants/subscription.constant');
 const { hasPaidAccess } = require('../helpers/subscription.helper');
 
+const UPGRADE = 'UPGRADE_REQUIRED';
+
 /**
  * Throws unless the user may use the app: a paid subscription in good standing, or an unexpired free trial.
  * @returns {boolean} true when the user is on a paid plan (no daily caps apply).
@@ -22,19 +24,22 @@ const checkAccess = (user) => {
   if (PAID_PLANS.includes(user.subscriptionPlan)) {
     throw new AppError(
       'Your subscription is not active. Please update your billing details to continue.',
-      403
+      403,
+      UPGRADE
     );
   }
   if (user.subscriptionPlan !== SUBSCRIPTION_PLAN.FREE_TRIAL) {
     throw new AppError(
       'Invalid subscription status. Please contact support.',
-      403
+      403,
+      UPGRADE
     );
   }
   if (user.trialExpiresAt && new Date(user.trialExpiresAt) < new Date()) {
     throw new AppError(
       'Your 15-day free trial has expired. Upgrade to Premium for unlimited access.',
-      403
+      403,
+      UPGRADE
     );
   }
   return false;

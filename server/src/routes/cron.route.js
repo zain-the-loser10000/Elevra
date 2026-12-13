@@ -11,9 +11,13 @@ const AppError = require('../errors/app-error');
 const {
   dispatchGoalReminders,
   dispatchHabitReminders,
-  dispatchTrialReminders,
+  dispatchPlanReminders,
 } = require('../services/notification.service');
 
+const {
+  purgeDeletedAccounts,
+  restoreApprovedAccounts,
+} = require('../services/account.service');
 const { runAnalyticsPipeline } = require('../workers/analytic.schedular');
 const { RANGE_MODES } = require('../constants/analytic.constant');
 
@@ -34,12 +38,14 @@ const verifyCronSecret = (req, res, next) => {
 
 const sendDueReminders = async (req, res, next) => {
   try {
-    const [goals, habits, trial] = await Promise.all([
+    const [goals, habits, plan, purge, restore] = await Promise.all([
       dispatchGoalReminders(),
       dispatchHabitReminders(),
-      dispatchTrialReminders(),
+      dispatchPlanReminders(),
+      purgeDeletedAccounts(),
+      restoreApprovedAccounts(),
     ]);
-    return res.status(200).json({ success: true, goals, habits, trial });
+    return res.status(200).json({ success: true, goals, habits, plan, purge, restore });
   } catch (error) {
     return next(error);
   }

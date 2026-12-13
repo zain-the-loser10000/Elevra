@@ -1,7 +1,8 @@
 /**
  * @file App.jsx
  * @module App
- * @description Application root: Redux store (restored from storage), safe area, toasts and navigation.
+ * @description Application root: Redux store (restored from storage), safe area, toasts,
+ * celebrations, push reminders and navigation.
  */
 
 import React from 'react';
@@ -12,8 +13,15 @@ import { PersistGate } from 'redux-persist/integration/react';
 import store, { persistor } from './src/redux/store/Store.store';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CelebrationProvider } from './src/utilities/custom-components/celebration/Celebration.util';
 import { ToastProvider } from './src/utilities/custom-components/toast/Toast.util';
 import AppNavigator from './src/navigation/AppNavigator';
+import { useReminders } from './src/utilities/custom-hooks/custom-notifications/useNotifications.hook';
+
+const Reminders = () => {
+  useReminders();
+  return null;
+};
 
 const App = () => (
   <GestureHandlerRootView style={styles.root}>
@@ -21,9 +29,12 @@ const App = () => (
       <PersistGate loading={null} persistor={persistor}>
         <SafeAreaProvider>
           <ToastProvider>
-            <NavigationContainer>
-              <AppNavigator />
-            </NavigationContainer>
+            <CelebrationProvider>
+              <Reminders />
+              <NavigationContainer>
+                <AppNavigator />
+              </NavigationContainer>
+            </CelebrationProvider>
           </ToastProvider>
         </SafeAreaProvider>
       </PersistGate>

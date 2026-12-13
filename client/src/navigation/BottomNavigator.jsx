@@ -7,23 +7,37 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import BottomTabBar from './BottomTabBar';
+import { useTabData } from './tabBadges';
+import Goals from '../screens/goal-screens/Goals';
+import Habits from '../screens/habit-screens/Habits';
+import Home from '../screens/home-screen/Home';
 import Journals from '../screens/journal-screens/Journals';
-import Main from '../screens/main-screen/Main';
 import Profile from '../screens/profile-screens/Profile';
+import Tasks from '../screens/task-screens/Tasks';
+import { useReminderTaps } from '../utilities/custom-hooks/custom-notifications/useNotifications.hook';
 import { theme } from '../styles/Themes';
 
+// Bar order: two tabs, Home (the logo) in the middle, two tabs. Profile opens from Home's avatar.
+const TABS = ['Goals', 'Habits', 'Home', 'Tasks', 'Journal', 'Profile'];
 const ICONS = {
-  Home: require('../assets/navigator-icons/home.png'),
+  Goals: require('../assets/navigator-icons/goals.png'),
   Habits: require('../assets/navigator-icons/habits.png'),
   Tasks: require('../assets/navigator-icons/tasks.png'),
   Journal: require('../assets/navigator-icons/journal.png'),
-  Profile: require('../assets/navigator-icons/profile.png'),
 };
 
 const { tones } = theme;
-const SCREENS = { Journal: Journals, Profile };
+const SCREENS = {
+  Goals,
+  Habits,
+  Home,
+  Tasks,
+  Journal: Journals,
+  Profile,
+};
 const BACKGROUNDS = {
   Home: tones.auth.ground,
+  Goals: tones.goals.background,
   Habits: tones.habits.background,
   Tasks: tones.todos.background,
   Journal: tones.journals.background,
@@ -37,17 +51,27 @@ const options = {
 };
 const renderTabBar = props => <BottomTabBar {...props} icons={ICONS} />;
 
-const BottomNavigator = () => (
-  <Tab.Navigator tabBar={renderTabBar} screenOptions={options}>
-    {Object.keys(ICONS).map(name => (
-      <Tab.Screen
-        key={name}
-        name={name}
-        component={SCREENS[name] ?? Main}
-        options={{ sceneStyle: { backgroundColor: BACKGROUNDS[name] } }}
-      />
-    ))}
-  </Tab.Navigator>
-);
+const BottomNavigator = ({ navigation }) => {
+  useReminderTaps(navigation);
+  useTabData();
+
+  return (
+    <Tab.Navigator
+      initialRouteName="Home"
+      backBehavior="initialRoute"
+      tabBar={renderTabBar}
+      screenOptions={options}
+    >
+      {TABS.map(name => (
+        <Tab.Screen
+          key={name}
+          name={name}
+          component={SCREENS[name]}
+          options={{ sceneStyle: { backgroundColor: BACKGROUNDS[name] } }}
+        />
+      ))}
+    </Tab.Navigator>
+  );
+};
 
 export default BottomNavigator;

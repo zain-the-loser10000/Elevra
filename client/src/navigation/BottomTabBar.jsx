@@ -1,15 +1,18 @@
 /**
  * @file BottomTabBar.jsx
  * @module navigation/BottomTabBar
- * @description Floating tab bar. A gold bubble springs to the active tab, stretching on the way,
- * and can be dragged across the bar. One native-driven value drives every tab, so switching
- * re-renders only the tab that gains focus and the one that loses it.
+ * @description Floating tab bar with the Elevra logo raised in the middle as Home. A dark green
+ * bubble springs to the active tab, stretching on the way, and can be dragged across the bar. One native-driven value drives every tab, so switching
+ * re-renders only the tab that gains focus and the one that loses it. Each tab carries a badge,
+ * in its screen's color, with what is pending there.
  */
 
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
+  Image,
   StyleSheet,
+  Text,
   TouchableOpacity,
   View,
   useAnimatedValue,
@@ -19,14 +22,28 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../styles/Themes';
+import { useTabBadges } from './tabBadges';
 
 const { colors, typography, tones } = theme;
 const tone = tones.auth;
-const MARGIN = 14;
-const PADDING = 6;
-const GOLD = [colors.star, colors.gold];
+const MARGIN = 10;
+const PADDING = 2;
+const BUBBLE = [colors.primary, colors.ink];
+const LOGO = require('../assets/logo/logo.png');
+// The first five routes are on the bar, Home in the middle; later routes have no button.
+const SLOTS = 5;
+const CENTER = 2;
+const BUTTON = 64;
+const BADGE_COLORS = {
+  Goals: colors.primaryLight,
+  Habits: colors.teal,
+  Tasks: colors.goldInk,
+  Journal: colors.plum,
+};
 
-const TabItem = memo(({ label, icon, index, focused, position, onPress }) => {
+const TabItem = memo(props => {
+  const { label, icon, activeColor, index, focused, position, onPress } = props;
+  const { badge } = props;
   const motion = useMemo(() => {
     const range = [index - 1, index, index + 1];
     const to = (outputRange, extra) =>
@@ -56,6 +73,7 @@ const TabItem = memo(({ label, icon, index, focused, position, onPress }) => {
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: focused }}
+      accessibilityValue={badge ? { text: `${badge} pending` } : undefined}
     >
       <Animated.View style={[styles.iconBox, motion.icon]}>
         <Animated.Image
@@ -64,8 +82,15 @@ const TabItem = memo(({ label, icon, index, focused, position, onPress }) => {
         />
         <Animated.Image
           source={icon}
-          style={[styles.icon, styles.activeIcon, motion.active]}
+          style={[styles.icon, { tintColor: activeColor }, motion.active]}
         />
+        {badge > 0 && (
+          <View
+            style={[styles.badge, { backgroundColor: BADGE_COLORS[label] }]}
+          >
+            <Text style={styles.count}>{badge > 99 ? '99+' : badge}</Text>
+          </View>
+        )}
       </Animated.View>
       <View>
         <Animated.Text style={[styles.label, motion.idleLabel]}>
@@ -81,11 +106,43 @@ const TabItem = memo(({ label, icon, index, focused, position, onPress }) => {
   );
 });
 
+const HomeButton = memo(({ focused, position, onPress }) => {
+  const motion = useMemo(
+    () => ({
+      transform: [
+        {
+          scale: position.interpolate({
+            inputRange: [CENTER - 1, CENTER, CENTER + 1],
+            outputRange: [1, 1.1, 1],
+            extrapolate: 'clamp',
+          }),
+        },
+      ],
+    }),
+    [position],
+  );
+
+  return (
+    <Animated.View style={[styles.home, motion]}>
+      <TouchableOpacity
+        style={styles.homeButton}
+        activeOpacity={0.85}
+        onPress={() => onPress(CENTER)}
+        accessibilityRole="tab"
+        accessibilityLabel="Home"
+        accessibilityState={{ selected: focused }}
+      >
+        <Image source={LOGO} style={styles.logo} />
+      </TouchableOpacity>
+    </Animated.View>
+  );
+});
+
 const BottomTabBar = ({ state, descriptors, navigation, icons }) => {
   const insets = useSafeAreaInsets();
+  const badges = useTabBadges();
   const { width } = useWindowDimensions();
-  const count = state.routes.length;
-  const slot = (width - (MARGIN + PADDING) * 2) / count;
+  const slot = (width - (MARGIN + PADDING) * 2) / SLOTS;
   const position = useAnimatedValue(state.index);
   const latest = useRef(state);
   latest.current = state;
@@ -124,7 +181,7 @@ const BottomTabBar = ({ state, descriptors, navigation, icons }) => {
     [navigation, settle],
   );
 
-  const at = x => Math.min(count - 1, Math.max(0, (x - PADDING) / slot - 0.5));
+  const at = x => Math.min(SLOTS - 1, Math.max(0, (x - PADDING) / slot - 0.5));
   const drag = usePanGesture({
     runOnJS: true,
     activeOffsetX: [-10, 10],
@@ -134,9 +191,16 @@ const BottomTabBar = ({ state, descriptors, navigation, icons }) => {
 
   const bubble = useMemo(() => {
     // Full size on a tab, stretched half way between two.
-    const steps = Array.from({ length: count * 2 - 1 }, (_, i) => i / 2);
+    const steps = Array.from({ length: SLOTS * 2 - 1 }, (_, i) => i / 2);
     return {
       width: slot,
+      // Hidden under the Home button, where it would peek out below, and on a screen with
+      // no button (Profile, past the last slot).
+      opacity: position.interpolate({
+        inputRange: [CENTER - 1, CENTER, CENTER + 1, SLOTS - 1, SLOTS],
+        outputRange: [1, 0, 1, 1, 0],
+        extrapolate: 'clamp',
+      }),
       transform: [
         { translateX: Animated.multiply(position, slot) },
         {
@@ -147,7 +211,7 @@ const BottomTabBar = ({ state, descriptors, navigation, icons }) => {
         },
       ],
     };
-  }, [position, slot, count]);
+  }, [position, slot]);
 
   const { sceneStyle } = descriptors[state.routes[state.index].key].options;
 
@@ -158,21 +222,36 @@ const BottomTabBar = ({ state, descriptors, navigation, icons }) => {
       <GestureDetector gesture={drag}>
         <View style={styles.bar} accessibilityRole="tablist">
           <Animated.View style={[styles.bubble, bubble]}>
-            <LinearGradient colors={GOLD} style={styles.pill} />
+            <LinearGradient colors={BUBBLE} style={styles.pill} />
           </Animated.View>
-          {state.routes.map((route, index) => (
-            <TabItem
-              key={route.key}
-              label={route.name}
-              icon={icons[route.name]}
-              index={index}
-              focused={state.index === index}
-              position={position}
-              onPress={select}
-            />
-          ))}
+          {state.routes
+            .slice(0, SLOTS)
+            .map((route, index) =>
+              index === CENTER ? (
+                <View key={route.key} style={styles.item} />
+              ) : (
+                <TabItem
+                  key={route.key}
+                  label={route.name}
+                  badge={badges[route.name]}
+                  icon={icons[route.name]}
+                  activeColor={
+                    descriptors[route.key].options.sceneStyle.backgroundColor
+                  }
+                  index={index}
+                  focused={state.index === index}
+                  position={position}
+                  onPress={select}
+                />
+              ),
+            )}
         </View>
       </GestureDetector>
+      <HomeButton
+        focused={state.index === CENTER}
+        position={position}
+        onPress={select}
+      />
     </View>
   );
 };
@@ -182,7 +261,8 @@ export default BottomTabBar;
 const createStyles = () =>
   StyleSheet.create({
     wrap: {
-      paddingTop: 8,
+      // Room for the half of the Home button that stands above the bar.
+      paddingTop: BUTTON / 2 + 2,
       paddingHorizontal: MARGIN,
     },
 
@@ -194,6 +274,31 @@ const createStyles = () =>
       borderColor: tone.glassBorder,
       backgroundColor: tone.field,
       boxShadow: '0px 6px 20px rgba(10, 38, 25, 0.10)',
+    },
+
+    home: {
+      position: 'absolute',
+      top: 6,
+      alignSelf: 'center',
+    },
+
+    homeButton: {
+      width: BUTTON,
+      height: BUTTON,
+      borderRadius: BUTTON / 2,
+      borderWidth: 4,
+      borderColor: tone.field,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tone.field,
+      boxShadow: '0px 4px 14px rgba(10, 38, 25, 0.22)',
+    },
+
+    // The artwork has a clear margin; drawing it larger lets it fill the circle.
+    logo: {
+      width: (BUTTON - 8) * 1.2,
+      height: (BUTTON - 8) * 1.2,
     },
 
     bubble: {
@@ -229,12 +334,29 @@ const createStyles = () =>
       height: 21,
     },
 
-    idleIcon: {
-      tintColor: tone.muted,
+    badge: {
+      position: 'absolute',
+      top: -1,
+      right: 4,
+      minWidth: 18,
+      height: 18,
+      paddingHorizontal: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 9,
+      borderWidth: 1.5,
+      borderColor: tone.field,
     },
 
-    activeIcon: {
-      tintColor: colors.ink,
+    count: {
+      color: colors.white,
+      fontFamily: typography.semiBold,
+      fontSize: 9,
+      includeFontPadding: false,
+    },
+
+    idleIcon: {
+      tintColor: tone.muted,
     },
 
     label: {

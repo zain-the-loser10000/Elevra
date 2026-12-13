@@ -111,11 +111,21 @@ const recordFailedLogin = (email) =>
 const clearFailedLogins = (email) => run('DEL', key('login-fails', email));
 
 /** Removes every auth key for an email (account deletion). */
+/* ----------------------------- Recovery appeals ---------------------------- */
+
+/** Counts an appeal and returns how many this account has made in the last day. */
+const countAppeal = async (email) =>
+  Number(await run('EVAL', INCR_WITH_TTL, '1', key('appeals', email), String(24 * 60 * 60)));
+
+// For an attempt the AI service never looked at.
+const refundAppeal = (email) => run('DECR', key('appeals', email));
+
 const clearAuthState = (email) =>
   run(
     'DEL',
     key('login-fails', email),
     key('reset', email),
+    key('appeals', email),
     ...Object.values(OTP_PURPOSE).flatMap((p) => [key(`otp:${p}`, email), key(`otp-tries:${p}`, email)])
   );
 
@@ -130,5 +140,7 @@ module.exports = {
   isLoginLocked,
   recordFailedLogin,
   clearFailedLogins,
+  countAppeal,
+  refundAppeal,
   clearAuthState,
 };

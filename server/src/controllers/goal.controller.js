@@ -4,7 +4,7 @@
  * @description Goal wizard, AI roadmap generation, task progress and goal CRUD.
  */
 
-const { isValidObjectId } = require('mongoose');
+const { isValidObjectId, Types } = require('mongoose');
 const Goal = require('../models/goal.schema');
 const Todo = require('../models/todo.schema');
 const AppError = require('../errors/app-error');
@@ -41,15 +41,9 @@ const GOAL_NOT_FOUND = 'Goal not found.';
 
 const ownedGoalFilter = (req) => ownedFilter(req, 'goalId');
 
-/** Validates and normalizes the create-goal wizard body. */
-const parseGoalInput = (body = {}) => {
+/** Validates the settings that shape the roadmap. Fixed timelines are counted from `startDate`. */
+const parsePlan = (body, startDate) => {
   const category = requireEnum(body.category, GOAL_ENUM_VALUES, 'category');
-  const title = requireText(body.title, 'Title', GOAL_LIMITS.TITLE_MAX);
-  const description = optionalText(
-    body.description,
-    'Description',
-    GOAL_LIMITS.DESCRIPTION_MAX
-  );
   const timelineType = requireEnum(
     body.timelineType,
     TIMELINE_TYPES,
@@ -65,19 +59,14 @@ const parseGoalInput = (body = {}) => {
   );
 
   const selectedDays = requireDays(body.selectedDays, WEEKDAYS);
-  const reminderTimes = normalizeTimes(
-    body.reminderTimes,
-    GOAL_LIMITS.MAX_REMINDERS
-  );
 
-  const startDate = new Date();
   let endDate;
   if (timelineType === 'custom') {
     endDate = new Date(body.customEndDate);
     if (!body.customEndDate || Number.isNaN(endDate.getTime())) {
       throw badRequest('A valid end date is required for a custom timeline.');
     }
-    if (startOfUtcDay(endDate) < startOfUtcDay(startDate)) {
+    if (startOfUtcDay(endDate) < startOfUtcDay(new Date())) {
       throw badRequest('The end date cannot be in the past.');
     }
   } else {
@@ -89,17 +78,26 @@ const parseGoalInput = (body = {}) => {
     );
   }
 
+  return { category, timelineType, endDate, selectedDays, dailyCommitment };
+};
+
+/** Validates and normalizes the create-goal wizard body. */
+const parseGoalInput = (body = {}) => {
+  const startDate = new Date();
   return {
-    category,
-    title,
-    description,
+    ...parsePlan(body, startDate),
+    title: requireText(body.title, 'Title', GOAL_LIMITS.TITLE_MAX),
+    description: optionalText(
+      body.description,
+      'Description',
+      GOAL_LIMITS.DESCRIPTION_MAX
+    ),
     isAiAssistedDescription: body.isAiAssistedDescription === true,
-    timelineType,
     startDate,
-    endDate,
-    selectedDays,
-    dailyCommitment,
-    reminderTimes,
+    reminderTimes: normalizeTimes(
+      body.reminderTimes,
+      GOAL_LIMITS.MAX_REMINDERS
+    ),
   };
 };
 
@@ -151,6 +149,36 @@ const taskProgress = (goal) => {
     progressText: `${completedTasks}/${totalTasks} Tasks Completed`,
   };
 };
+
+/** One GOAL todo per task, on the date of its session. */
+const createGoalTodos = (goal, tasks, sessions) =>
+  Todo.insertMany(
+    tasks.map((task, i) => ({
+      userId: goal.userId,
+      goalId: goal._id,
+      taskId: task._id,
+      todoType: 'GOAL',
+      title: task.title,
+      targetDate: sessions[i].date,
+      originalTargetDate: sessions[i].date,
+    }))
+  );
+
+/** Settings that change the roadmap; sending any of them may rebuild the open tasks. */
+const PLAN_KEYS = [
+  'category',
+  'timelineType',
+  'customEndDate',
+  'selectedDays',
+  'dailyCommitment',
+];
+
+const samePlan = (a, b) =>
+  a.category === b.category &&
+  a.timelineType === b.timelineType &&
+  a.dailyCommitment === b.dailyCommitment &&
+  a.selectedDays.join() === b.selectedDays.join() &&
+  startOfUtcDay(a.endDate).getTime() === startOfUtcDay(b.endDate).getTime();
 
 /* -------------------------------------------------------------------------- */
 /* Handlers                                                                    */
@@ -217,17 +245,7 @@ exports.generateNewGoal = async (req, res, next) => {
     });
 
     try {
-      await Todo.insertMany(
-        tasks.map((task, i) => ({
-          userId,
-          goalId: goal._id,
-          taskId: goal.tasks[i]._id,
-          todoType: 'GOAL',
-          title: task.title,
-          targetDate: sessions[i].date,
-          originalTargetDate: sessions[i].date,
-        }))
-      );
+      await createGoalTodos(goal, goal.tasks, sessions);
     } catch (todoError) {
       await Goal.deleteOne({ _id: goal._id }); // keep goal and todos in step
       throw todoError;
@@ -355,38 +373,107 @@ exports.getAllGoals = async (req, res, next) => {
 
 /**
  * @route  PATCH /api/v1/goal/update-goal/:goalId
- * Only the title and description can change; the schedule is fixed by the roadmap.
+ * Any wizard field can change. A new plan (category, timeline, days or daily time) keeps the
+ * finished tasks and replaces the open ones, and their todos, with a new AI roadmap from today.
  */
 exports.updateGoal = async (req, res, next) => {
   try {
     const filter = ownedGoalFilter(req);
-    const { title, description } = req.body ?? {};
+    const body = req.body ?? {};
+    const goal = await Goal.findOne(filter).lean();
+    if (!goal) throw new AppError(GOAL_NOT_FOUND, 404);
 
     const update = {};
-    if (title !== undefined)
-      update.title = requireText(title, 'Title', GOAL_LIMITS.TITLE_MAX);
-    if (description !== undefined) {
+    if (body.title !== undefined)
+      update.title = requireText(body.title, 'Title', GOAL_LIMITS.TITLE_MAX);
+    if (body.description !== undefined) {
       update.description = optionalText(
-        description,
+        body.description,
         'Description',
         GOAL_LIMITS.DESCRIPTION_MAX
       );
     }
-    if (Object.keys(update).length === 0) {
-      throw badRequest('Provide a title or description to update.');
+    if (body.isAiAssistedDescription !== undefined)
+      update.isAiAssistedDescription = body.isAiAssistedDescription === true;
+    if (body.reminderTimes !== undefined) {
+      update.reminderTimes = normalizeTimes(
+        body.reminderTimes,
+        GOAL_LIMITS.MAX_REMINDERS
+      );
     }
 
-    const updatedGoal = await Goal.findOneAndUpdate(
-      filter,
-      { $set: update },
-      { returnDocument: 'after', runValidators: true, lean: true }
-    );
+    let plan = null;
+    if (PLAN_KEYS.some((key) => body[key] !== undefined)) {
+      plan = parsePlan(
+        { ...goal, customEndDate: goal.endDate, ...body },
+        goal.startDate
+      );
+      if (samePlan(plan, goal)) plan = null;
+    }
+    if (!plan && Object.keys(update).length === 0) {
+      throw badRequest('Provide something to update.');
+    }
+
+    let added = [];
+    if (plan) {
+      const input = { ...goal, ...update, ...plan };
+      const sessions = planSessions({ ...input, startDate: new Date() });
+      if (sessions.length === 0) {
+        throw badRequest(
+          'None of the selected days fall within the rest of this timeline.'
+        );
+      }
+      const { roadmapMarkdown, tasks } = await generateActionableRoadmap({
+        ...input,
+        timelineLabel: timelineLabel(input),
+        sessions: sessions.map((s) => ({
+          ...s,
+          date: s.date.toISOString().slice(0, 10),
+        })),
+      });
+      added = tasks.map((task) => ({ ...task, _id: new Types.ObjectId() }));
+      Object.assign(update, plan, {
+        status: GOAL_STATUS.ACTIVE,
+        aiGeneratedRoadmap: roadmapMarkdown,
+        tasks: [...goal.tasks.filter((t) => t.isCompleted), ...added],
+      });
+      await createGoalTodos(goal, added, sessions);
+    }
+
+    let updatedGoal = null;
+    try {
+      updatedGoal = await Goal.findOneAndUpdate(
+        filter,
+        { $set: update },
+        { returnDocument: 'after', runValidators: true, lean: true }
+      );
+    } finally {
+      // The goal was not saved: drop the todos made for its new tasks.
+      if (!updatedGoal && added.length > 0) {
+        await Todo.deleteMany({
+          goalId: goal._id,
+          taskId: { $in: added.map((t) => t._id) },
+        });
+      }
+    }
     if (!updatedGoal) throw new AppError(GOAL_NOT_FOUND, 404);
+
+    if (plan) {
+      await Todo.deleteMany({
+        goalId: goal._id,
+        userId: goal.userId,
+        isCompleted: false,
+        taskId: { $nin: added.map((t) => t._id) },
+      });
+    }
 
     return res.status(200).json({
       success: true,
-      message: 'Goal updated successfully.',
+      message: plan
+        ? 'Goal updated and its remaining steps planned again.'
+        : 'Goal updated successfully.',
       updatedGoal,
+      todosCount: added.length,
     });
   } catch (error) {
     return next(error);
