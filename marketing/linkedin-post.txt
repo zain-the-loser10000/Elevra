@@ -1,22 +1,27 @@
-🚀 I built an app, and I need testers!
+Seeking Android testers for Elevra
 
-Meet Elevra, a mental-wellness companion that helps you:
+I am pleased to share that I have built Elevra, a mental-wellness app designed to help people bring structure and reflection to their daily lives.
 
-🎯 Set goals and get an AI-planned, step-by-step roadmap
-🔥 Build habits with daily check-ins and reminders
-✅ Plan your day with to-dos and a focus timer
-📝 Write daily and weekly journals
-📊 See your progress in simple insights
+Elevra offers:
 
-Before launching on Google Play, I'm looking for Android users to join the closed test.
+• Goal setting, with an AI-generated, step-by-step roadmap
+• Habit tracking, with daily check-ins and reminders
+• Daily planning, with to-do lists and a focus timer
+• Daily and weekly journaling
+• Clear insights into your progress
 
-What you need to do:
-1️⃣ Send me a DM with the Gmail address you use on Google Play
-2️⃣ Install Elevra from the testing link I send you
-3️⃣ Stay opted in for 14 days, use it, and tell me what feels good and what breaks
+Before launching on Google Play, I am inviting Android users to take part in a closed test.
 
-Honest feedback is what I'm after, even the harsh kind. 🙌
+Participation involves:
 
-Interested? Comment "I'm in" or message me. Please don't post your email in the comments.
+1. Sending me a direct message with the Gmail address linked to your Google Play account
+2. Installing Elevra through the testing link I will share with you
+3. Remaining enrolled for 14 consecutive days, using the app and sharing your feedback
 
-#BetaTesting #AndroidApp #ReactNative #IndieDeveloper #MentalWellness #AppDevelopment #BuildInPublic
+Your observations on usability, performance and any issues you encounter will directly shape the public release. Candid feedback is especially valued.
+
+If you would like to participate, please send me a message. To protect your privacy, kindly do not post your email address in the comments.
+
+Thank you for your support.
+
+#BetaTesting #AndroidApp #ReactNative #MentalWellness #AppDevelopment

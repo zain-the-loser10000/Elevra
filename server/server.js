@@ -19,6 +19,7 @@ const express = require('express');
 const cron = require('node-cron');
 const cookieParser = require('cookie-parser');
 const { connectDB, closeDB } = require('./src/config/db.config');
+const AppError = require('./src/errors/app-error');
 const {
   applySecurityMiddleware,
 } = require('./src/middlewares/security.middleware');
@@ -65,6 +66,17 @@ applySecurityMiddleware(app);
 
 // Core Middleware
 app.use(cookieParser());
+
+// A serverless instance can receive a request before MongoDB is connected, so wait for it.
+app.use('/api/v1', async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error('❌ MongoDB connection failed:', error.message);
+    return next(new AppError('Database is unavailable. Try again.', 503));
+  }
+  next();
+});
 
 // Polar Webhook (Must be before body parsers)
 app.use('/api/v1/webhook', webhookRoutes);
@@ -218,23 +230,12 @@ app.use((err, req, res, next) => {
 // DATABASE CONNECTION (Critical for Vercel Serverless)
 // ────────────────────────────────────────────────────────────────────────────────
 
-let isDBConnected = false;
-
-async function ensureDBConnection() {
-  if (isDBConnected) return;
-
-  try {
-    await connectDB();
-    isDBConnected = true;
-    console.log('✅ MongoDB connected successfully');
-  } catch (error) {
-    console.error('❌ MongoDB connection failed:', error.message);
-    // Do NOT exit process on Vercel — let it retry on next invocation
-  }
-}
-
-// Connect on module load (Important for Vercel cold starts)
-ensureDBConnection().catch(console.error);
+// Start connecting on a cold start, before the first request asks.
+connectDB()
+  .then(() => console.log('✅ MongoDB connected successfully'))
+  .catch((error) =>
+    console.error('❌ MongoDB connection failed:', error.message)
+  );
 
 // ────────────────────────────────────────────────────────────────────────────────
 // BACKGROUND SERVICES (Local Development Only)
@@ -242,9 +243,6 @@ ensureDBConnection().catch(console.error);
 
 async function initializeBackgroundServices() {
   try {
-    // DB is already connected via ensureDBConnection()
-    console.log('✅ Database already connected');
-
     // Notification Schedulers
     initGoalReminderScheduler();
     initPlanReminderScheduler();
