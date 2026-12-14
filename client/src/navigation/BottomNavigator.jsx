@@ -4,9 +4,12 @@
  * @description The signed-in tabs, drawn with the custom BottomTabBar.
  */
 
-import React from 'react';
+import React, { useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSelector } from 'react-redux';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import BottomTabBar from './BottomTabBar';
+import Tour from '../screens/guide-screen/Tour';
 import { useTabData } from './tabBadges';
 import Goals from '../screens/goal-screens/Goals';
 import Habits from '../screens/habit-screens/Habits';
@@ -52,26 +55,46 @@ const options = {
 const renderTabBar = props => <BottomTabBar {...props} icons={ICONS} />;
 
 const BottomNavigator = ({ navigation }) => {
+  const area = useRef(null);
   useReminderTaps(navigation);
   useTabData();
 
+  // A brand new account is shown around once; Profile can ask for it again.
+  const touring = useSelector(
+    state =>
+      Boolean(state.app.guideFor) &&
+      state.app.guideFor === state.auth.user?.email?.toLowerCase(),
+  );
+
   return (
-    <Tab.Navigator
-      initialRouteName="Home"
-      backBehavior="initialRoute"
-      tabBar={renderTabBar}
-      screenOptions={options}
-    >
-      {TABS.map(name => (
-        <Tab.Screen
-          key={name}
-          name={name}
-          component={SCREENS[name]}
-          options={{ sceneStyle: { backgroundColor: BACKGROUNDS[name] } }}
-        />
-      ))}
-    </Tab.Navigator>
+    <View ref={area} style={styles.fill} collapsable={false}>
+      <Tab.Navigator
+        initialRouteName="Home"
+        backBehavior="initialRoute"
+        tabBar={renderTabBar}
+        screenOptions={options}
+      >
+        {TABS.map(name => (
+          <Tab.Screen
+            key={name}
+            name={name}
+            component={SCREENS[name]}
+            options={{ sceneStyle: { backgroundColor: BACKGROUNDS[name] } }}
+          />
+        ))}
+      </Tab.Navigator>
+      {touring && <Tour navigation={navigation} area={area} />}
+    </View>
   );
 };
 
 export default BottomNavigator;
+
+const createStyles = () =>
+  StyleSheet.create({
+    fill: {
+      flex: 1,
+    },
+  });
+
+const styles = createStyles();

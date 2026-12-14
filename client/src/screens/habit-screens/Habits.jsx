@@ -24,6 +24,7 @@ import {
   toDay,
 } from '../../utilities/custom-components/date-strip/date.utils';
 import DateStrip from '../../utilities/custom-components/date-strip/DateStrip.util';
+import { tourTarget } from '../guide-screen/tourTargets';
 import GradientButton from '../../utilities/custom-components/gradient-button/GradientButton.util';
 import ProgressBar from '../../utilities/custom-components/progress-bar/ProgressBar.util';
 import SegmentedControl from '../../utilities/custom-components/segmented-control/SegmentedControl.util';
@@ -197,15 +198,20 @@ const Habits = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
       />
       {status === 'ready' && (
-        <GradientButton
-          title={allowed ? 'New habit' : 'Upgrade to Premium'}
-          icon={SPARKLE}
-          height={48}
+        <View
+          ref={tourTarget('habits.new')}
+          collapsable={false}
           style={styles.create}
-          onPress={() =>
-            navigation.navigate(allowed ? 'HabitForm' : 'Subscription')
-          }
-        />
+        >
+          <GradientButton
+            title={allowed ? 'New habit' : 'Upgrade to Premium'}
+            icon={SPARKLE}
+            height={48}
+            onPress={() =>
+              navigation.navigate(allowed ? 'HabitForm' : 'Subscription')
+            }
+          />
+        </View>
       )}
     </View>
   );

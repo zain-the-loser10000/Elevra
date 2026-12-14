@@ -2,7 +2,7 @@
  * @file App.jsx
  * @module App
  * @description Application root: Redux store (restored from storage), safe area, toasts,
- * celebrations, push reminders and navigation.
+ * celebrations, push reminders, internet status and navigation.
  */
 
 import React from 'react';
@@ -17,9 +17,15 @@ import { CelebrationProvider } from './src/utilities/custom-components/celebrati
 import { ToastProvider } from './src/utilities/custom-components/toast/Toast.util';
 import AppNavigator from './src/navigation/AppNavigator';
 import { useReminders } from './src/utilities/custom-hooks/custom-notifications/useNotifications.hook';
+import { useNetworkToast } from './src/utilities/custom-hooks/custom-network/useNetworkToast.hook';
 
 const Reminders = () => {
   useReminders();
+  return null;
+};
+
+const NetworkStatus = () => {
+  useNetworkToast();
   return null;
 };
 
@@ -31,6 +37,7 @@ const App = () => (
           <ToastProvider>
             <CelebrationProvider>
               <Reminders />
+              <NetworkStatus />
               <NavigationContainer>
                 <AppNavigator />
               </NavigationContainer>

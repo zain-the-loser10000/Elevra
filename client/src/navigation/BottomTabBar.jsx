@@ -23,6 +23,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../styles/Themes';
 import { useTabBadges } from './tabBadges';
+import { tourTarget } from '../screens/guide-screen/tourTargets';
 
 const { colors, typography, tones } = theme;
 const tone = tones.auth;
@@ -67,6 +68,7 @@ const TabItem = memo(props => {
 
   return (
     <TouchableOpacity
+      ref={tourTarget(label)}
       style={styles.item}
       activeOpacity={0.7}
       onPress={() => onPress(index)}

@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadGoals } from '../../redux/slices/Goal.slice';
 import { theme } from '../../styles/Themes';
+import { tourTarget } from '../guide-screen/tourTargets';
 import GradientButton from '../../utilities/custom-components/gradient-button/GradientButton.util';
 import ProgressBar from '../../utilities/custom-components/progress-bar/ProgressBar.util';
 import SegmentedControl from '../../utilities/custom-components/segmented-control/SegmentedControl.util';
@@ -145,15 +146,20 @@ const Goals = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
       />
       {status === 'ready' && (
-        <GradientButton
-          title={allowed ? 'New goal' : 'Upgrade to Premium'}
-          icon={SPARKLE}
-          height={48}
+        <View
+          ref={tourTarget('goals.new')}
+          collapsable={false}
           style={styles.create}
-          onPress={() =>
-            navigation.navigate(allowed ? 'CreateGoal' : 'Subscription')
-          }
-        />
+        >
+          <GradientButton
+            title={allowed ? 'New goal' : 'Upgrade to Premium'}
+            icon={SPARKLE}
+            height={48}
+            onPress={() =>
+              navigation.navigate(allowed ? 'CreateGoal' : 'Subscription')
+            }
+          />
+        </View>
       )}
     </View>
   );

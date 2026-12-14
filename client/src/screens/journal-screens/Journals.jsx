@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { entryKey, loadJournals } from '../../redux/slices/Journal.slice';
 import { theme } from '../../styles/Themes';
+import { tourTarget } from '../guide-screen/tourTargets';
 import GradientButton from '../../utilities/custom-components/gradient-button/GradientButton.util';
 import {
   addDays,
@@ -135,7 +136,7 @@ const Journals = () => {
           style={styles.tabs}
         />
       </View>
-      <View>
+      <View ref={tourTarget('journal.days')} collapsable={false}>
         <DateStrip
           today={today}
           selected={selected}

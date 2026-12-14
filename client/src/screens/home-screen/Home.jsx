@@ -31,6 +31,7 @@ import Insights from './Insights';
 import { summarize } from './summary.utils';
 import NotificationBell from '../notification-screens/NotificationBell';
 import TodayCard from './TodayCard';
+import { tourTarget } from '../guide-screen/tourTargets';
 
 const { colors, typography } = theme;
 
@@ -119,6 +120,7 @@ const Home = ({ navigation }) => {
         </View>
         <NotificationBell navigation={navigation} />
         <TouchableOpacity
+          ref={tourTarget('profile')}
           onPress={() => navigation.navigate('Profile')}
           accessibilityRole="button"
           accessibilityLabel="Profile"

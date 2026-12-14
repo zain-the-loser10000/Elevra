@@ -32,7 +32,11 @@ const persisted = (key, whitelist, reducer) =>
 const store = configureStore({
   reducer: {
     auth: persisted('auth', ['user'], authReducer),
-    app: persisted('app', ['onboardingSeen', 'deletedAccount'], appReducer),
+    app: persisted(
+      'app',
+      ['onboardingSeen', 'deletedAccount', 'guideFor'],
+      appReducer,
+    ),
     goal: goalReducer,
     habit: habitReducer,
     journal: journalReducer,

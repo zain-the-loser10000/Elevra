@@ -10,3 +10,7 @@ jest.mock('@react-native-firebase/messaging', () => ({}));
 jest.mock('react-native-iap', () => ({}));
 // The camera is native only.
 jest.mock('react-native-vision-camera', () => ({}));
+// Network status is native only.
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock'),
+);

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
+import { openGuide } from '../../redux/slices/App.slice';
 import { logoutUser, selectUser } from '../../redux/slices/Auth.slice';
 import { theme } from '../../styles/Themes';
 import CustomModal from '../../utilities/custom-components/modal/Modal.util';
@@ -54,6 +55,12 @@ const ACCOUNT = [
     label: 'Subscription',
     icon: require('../../assets/icons/sparkle.png'),
     color: colors.goldInk,
+  },
+  {
+    id: 'Guide',
+    label: 'How to use Elevra',
+    icon: require('../../assets/icons/flag.png'),
+    color: colors.primaryLight,
   },
 ];
 const EXIT = [
@@ -95,8 +102,12 @@ const Profile = ({ navigation }) => {
   const [leaving, setLeaving] = useState(false);
 
   const open = useCallback(
-    id => (id === 'LogOut' ? setLeaving(true) : navigation.navigate(id)),
-    [navigation],
+    id => {
+      if (id === 'LogOut') setLeaving(true);
+      else if (id === 'Guide') dispatch(openGuide(user.email));
+      else navigation.navigate(id);
+    },
+    [dispatch, navigation, user?.email],
   );
   const stay = useCallback(() => setLeaving(false), []);
   const logOut = useCallback(async () => {
