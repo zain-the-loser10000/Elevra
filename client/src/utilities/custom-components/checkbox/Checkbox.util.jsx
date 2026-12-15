@@ -40,6 +40,7 @@ const Checkbox = ({
   onChange,
   label,
   accent = NONE,
+  onAccentPress,
   error = '',
   icon = CHECK,
   accentColor = colors.gold,
@@ -150,7 +151,12 @@ const Checkbox = ({
         <Text style={[styles.label, { color: textColor }]}>
           {parts.map(([text, on], i) =>
             on ? (
-              <Text key={i} style={[styles.accent, { color: accentColor }]}>
+              <Text
+                key={i}
+                style={[styles.accent, { color: accentColor }]}
+                onPress={onAccentPress && (() => onAccentPress(text))}
+                accessibilityRole={onAccentPress && 'link'}
+              >
                 {text}
               </Text>
             ) : (

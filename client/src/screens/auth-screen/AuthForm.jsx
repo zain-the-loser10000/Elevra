@@ -17,10 +17,13 @@ import React, {
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import { Animated, Keyboard, StyleSheet, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { loginUser, registerUser } from '../../redux/slices/Auth.slice';
+import LegalSheet from '../legal-screens/LegalSheet';
+import { LEGAL_LINKS } from '../legal-screens/legal.data';
 import Checkbox from '../../utilities/custom-components/checkbox/Checkbox.util';
 import Collapse from '../../utilities/custom-components/collapse/Collapse.util';
 import InputField from '../../utilities/custom-components/input-field/InputField.util';
@@ -78,6 +81,9 @@ const AuthForm = (
     reset,
     clearErrors,
   } = useForm(INITIAL, signup ? SIGNUP_RULES : LOGIN_RULES);
+  const [legal, setLegal] = useState(null);
+  const openLegal = useCallback(text => setLegal(LEGAL_LINKS[text]), []);
+  const closeLegal = useCallback(() => setLegal(null), []);
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
   const confirmRef = useRef(null);
@@ -274,11 +280,13 @@ const AuthForm = (
         <Checkbox
           label={TERMS}
           accent={TERMS_LINKS}
+          onAccentPress={openLegal}
           checked={values.acceptTerms}
           error={errors.acceptTerms}
           onChange={change.acceptTerms}
         />
       </Collapse>
+      <LegalSheet kind={legal} onClose={closeLegal} />
     </View>
   );
 };
