@@ -105,90 +105,106 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Add this route to your Express application
+// Public page that Google Play asks for ("how do I delete my account"). It mirrors the app:
+// Profile > Delete account (client/.../DeleteAccount.jsx) and the 30-day recovery rules
+// (src/constants/account.constant.js).
+const DELETE_ACCOUNT_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="index,follow">
+  <title>Delete your Elevra account</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 16px 40px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: #FBFAF0; color: #0A2619; line-height: 1.6;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    header { text-align: center; padding: 28px 16px; border-radius: 20px 20px 0 0;
+      background: linear-gradient(160deg, #02733F, #014E31 60%, #00301F); color: #FBFAF0; }
+    header .brand { font-size: 28px; letter-spacing: 3px; font-weight: 600; }
+    header .brand span { color: #F9C034; }
+    header p { margin: 6px 0 0; color: rgba(251, 250, 240, 0.8); font-size: 15px; }
+    .card { background: #FFFEF8; border: 1px solid #E6E2C3; border-top: 0;
+      border-radius: 0 0 20px 20px; padding: 28px 24px; box-shadow: 0 8px 24px rgba(10, 38, 25, 0.08); }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    h2 { margin: 28px 0 10px; font-size: 17px; color: #014E31; }
+    p { margin: 0 0 12px; color: #2E4A3B; font-size: 15px; }
+    ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    ol li { position: relative; margin: 0 0 12px; padding: 12px 14px 12px 52px; min-height: 46px;
+      background: #F5F2DC; border-radius: 12px; font-size: 15px; counter-increment: step; }
+    ol li::before { content: counter(step); position: absolute; left: 12px; top: 10px;
+      width: 28px; height: 28px; border-radius: 50%; background: #014E31; color: #FDEF94;
+      font-weight: 600; font-size: 14px; text-align: center; line-height: 28px; }
+    .note { padding: 14px 16px; border-radius: 12px; font-size: 14.5px; margin: 0 0 12px; }
+    .note.keep { background: rgba(248, 179, 32, 0.16); border: 1px solid rgba(248, 179, 32, 0.42); }
+    .note.erase { background: rgba(200, 68, 60, 0.10); border: 1px solid rgba(200, 68, 60, 0.30); }
+    .note strong { display: block; margin-bottom: 2px; }
+    ul { margin: 0 0 12px; padding-left: 20px; color: #2E4A3B; font-size: 15px; }
+    li b, p b { color: #0A2619; }
+    footer { margin-top: 24px; text-align: center; font-size: 13px; color: #5F7368; }
+    a { color: #014E31; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">ELEV<span>R</span>A</div>
+      <p>Account deletion</p>
+    </header>
+    <main class="card">
+      <h1>How to delete your Elevra account</h1>
+      <p>You can delete your account yourself, from inside the Elevra app. It takes under a minute.</p>
+
+      <h2>Steps</h2>
+      <ol>
+        <li>Open the <b>Elevra</b> app and sign in.</li>
+        <li>On the <b>Home</b> screen, tap your <b>profile picture</b> to open your Profile.</li>
+        <li>Scroll to the bottom and tap <b>Delete account</b> (below <b>Log out</b>).</li>
+        <li>Read the notice, then tick <b>&ldquo;I understand what gets deleted&rdquo;</b>.</li>
+        <li>Tap <b>Delete my account</b>, then confirm with <b>Yes, delete it</b>.</li>
+      </ol>
+
+      <h2>What happens next</h2>
+      <div class="note keep">
+        <strong>Your subscription stops</strong>
+        Any active subscription stops renewing, so you are not charged again.
+      </div>
+      <div class="note keep">
+        <strong>You have 30 days to change your mind</strong>
+        Your data is kept for 30 days. To recover the account, open the app, sign in and
+        start the verification: a short video selfie and a government ID. Once the check
+        is approved, your account comes back after 24 hours.
+      </div>
+      <div class="note erase">
+        <strong>After 30 days, everything is erased for good</strong>
+        If you do not recover it in time, your account and all of its data are permanently
+        deleted and cannot be restored.
+      </div>
+
+      <h2>What is deleted</h2>
+      <ul>
+        <li>Your account and sign-in details (name, email, profile)</li>
+        <li>Goals, habits and to-dos</li>
+        <li>Journal entries</li>
+        <li>Insights, analytics and notifications</li>
+      </ul>
+
+      <h2>Need help?</h2>
+      <p>If you cannot open the app, write to us at
+        <a href="mailto:support.elevra@gmail.com">support.elevra@gmail.com</a>
+        from the email address of your account.</p>
+    </main>
+    <footer>&copy; Elevra</footer>
+  </div>
+</body>
+</html>`;
+
 app.get('/delete-account', (req, res) => {
-  res.send(`
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Elevra - Instant Account Deletion</title>
-            <style>
-                body {
-                    font-family: system-ui, -apple-system, sans-serif;
-                    background-color: #F8FAFA;
-                    color: #0A1D2D;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    min-height: 100vh;
-                    margin: 0;
-                    padding: 20px;
-                }
-                .card {
-                    background: white;
-                    padding: 40px;
-                    border-radius: 16px;
-                    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-                    max-width: 500px;
-                    width: 100%;
-                    text-align: center;
-                }
-                h1 { font-size: 24px; color: #111; margin-bottom: 16px; }
-                p { font-size: 16px; color: #444; line-height: 1.6; margin-bottom: 24px; }
-                .method {
-                    background: #F1F5F9;
-                    padding: 20px;
-                    border-radius: 8px;
-                    text-align: left;
-                    margin-bottom: 16px;
-                    border-left: 4px solid #627a80;
-                }
-                .method h3 { margin: 0 0 8px 0; font-size: 16px; color: #111; }
-                .method p { margin: 0; font-size: 14.5px; color: #444; line-height: 1.6; }
-                .badge {
-                    display: inline-block;
-                    background-color: #FEE2E2;
-                    color: #991B1B;
-                    font-size: 12px;
-                    font-weight: bold;
-                    padding: 4px 8px;
-                    border-radius: 4px;
-                    margin-bottom: 12px;
-                }
-                ol {
-                    margin-top: 10px;
-                    padding-left: 20px;
-                }
-                li {
-                    margin-bottom: 6px;
-                    color: #444;
-                }
-            </style>
-        </head>
-        <body>
-            <div class="card">
-                <h1>🌱 Elevra Data Sovereign Authority</h1>
-                <p>You hold complete ownership over your data. We do not restrict, delay, or hold your digital history over retention windows.</p>
-                
-                <div class="method">
-                    <span class="badge">Instant Data Purge</span>
-                    <h3>How to Delete Your Account and Data:</h3>
-                    <p>Account deletion is entirely self-service and executed in real-time directly through the mobile interface. Follow these steps:</p>
-                    <ol>
-                        <li>Open the Elevra app and tap on the <strong>Settings Card</strong> right from your main dashboard.</li>
-                        <li>On the Settings screen, scroll down to the <strong>Danger Zone</strong> section.</li>
-                        <li>Tap the <strong>Delete Account</strong> card.</li>
-                    </ol>
-                    <p style="margin-top: 12px; font-size: 13.5px; color: #666; font-style: italic;">
-                        *Note: Confirming this action triggers an immediate, absolute server-side purge. All of your user credentials, history, habits, and analytics data will be permanently deleted with zero recovery options.
-                    </p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `);
+  res.status(200).type('html').send(DELETE_ACCOUNT_PAGE);
 });
 
 app.use('/api/v1/auth', authRoutes);
