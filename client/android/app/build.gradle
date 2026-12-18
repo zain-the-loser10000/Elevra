@@ -67,9 +67,6 @@ react {
  */
 def enableProguardInReleaseBuilds = true
 
-// Phones are ARM; x86 is only for emulators. Override with -PreleaseAbis=x86_64 to test a release there.
-def releaseAbis = (findProperty("releaseAbis") ?: "armeabi-v7a,arm64-v8a").split(",")
-
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
@@ -112,17 +109,6 @@ android {
             }
         }
     }
-    // abiFilters alone still let the x86 / x86_64 libraries of every dependency into the release
-    // APK (about 60 MB). Drop the ABIs that are not in releaseAbis from release builds only.
-    packaging {
-        jniLibs {
-            if (gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") || it.toLowerCase().contains("bundle") }) {
-                ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
-                    .findAll { !releaseAbis.contains(it) }
-                    .each { excludes.add("**/lib/${it}/**") }
-            }
-        }
-    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
@@ -133,9 +119,6 @@ android {
             signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
-            ndk {
-                abiFilters(*releaseAbis)
-            }
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
