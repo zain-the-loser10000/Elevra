@@ -112,6 +112,17 @@ android {
             }
         }
     }
+    // abiFilters alone still let the x86 / x86_64 libraries of every dependency into the release
+    // APK (about 60 MB). Drop the ABIs that are not in releaseAbis from release builds only.
+    packaging {
+        jniLibs {
+            if (gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") || it.toLowerCase().contains("bundle") }) {
+                ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
+                    .findAll { !releaseAbis.contains(it) }
+                    .each { excludes.add("**/lib/${it}/**") }
+            }
+        }
+    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
@@ -134,14 +145,6 @@ androidComponents {
     // Compresses native libraries inside the debug APK, which more than halves the file.
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.packaging.jniLibs.useLegacyPackaging.set(true)
-    }
-
-    // abiFilters alone still let the x86 / x86_64 libraries of every dependency into the release
-    // APK (about 60 MB). Keep only the ABIs listed in releaseAbis.
-    onVariants(selector().withBuildType("release")) { variant ->
-        ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
-            .findAll { !releaseAbis.contains(it) }
-            .each { variant.packaging.jniLibs.excludes.add("lib/${it}/**") }
     }
 }
 
