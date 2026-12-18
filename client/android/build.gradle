@@ -21,3 +21,14 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// firebase.json points the messaging library's manifest at @color/notification, which is
+// defined in the app module only. The library's stand-alone resource check cannot see it and
+// fails; the final app merge resolves it. Skip just that check for this library.
+project(":react-native-firebase_messaging") {
+    tasks.configureEach { task ->
+        if (task.name == "verifyReleaseResources" || task.name == "verifyDebugResources") {
+            task.enabled = false
+        }
+    }
+}
