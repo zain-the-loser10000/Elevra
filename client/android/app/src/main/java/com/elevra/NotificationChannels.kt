@@ -1,4 +1,4 @@
-package com.elevra.app
+package com.elevra
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

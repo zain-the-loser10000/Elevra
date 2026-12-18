@@ -1,4 +1,4 @@
-package com.elevra.app
+package com.elevra
 
 import android.app.Application
 import com.facebook.react.PackageList

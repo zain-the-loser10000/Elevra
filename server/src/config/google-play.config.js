@@ -8,7 +8,7 @@
 const { GoogleAuth } = require('google-auth-library');
 const AppError = require('../errors/app-error');
 
-const PACKAGE_NAME = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'com.elevra.app';
+const PACKAGE_NAME = process.env.GOOGLE_PLAY_PACKAGE_NAME || 'com.elevra';
 const BASE_URL = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE_NAME}/purchases`;
 const REQUEST_TIMEOUT_MS = 15_000;
 

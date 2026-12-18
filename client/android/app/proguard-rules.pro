@@ -5,7 +5,7 @@
 -renamesourcefileattribute SourceFile
 
 # The app's own native modules and their generated specs.
--keep class com.elevra.app.** { *; }
+-keep class com.elevra.** { *; }
 
 # React Native: what native code looks up by name.
 -keep class com.facebook.proguard.annotations.** { *; }

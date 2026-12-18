@@ -1,7 +1,7 @@
-package com.elevra.app
+package com.elevra
 
 import android.util.Base64
-import com.elevra.app.specs.NativeCaptureFileSpec
+import com.elevra.specs.NativeCaptureFileSpec
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import java.io.File

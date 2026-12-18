@@ -1,7 +1,7 @@
-package com.elevra.app
+package com.elevra
 
 import android.media.MediaPlayer
-import com.elevra.app.specs.NativeSoundPlayerSpec
+import com.elevra.specs.NativeSoundPlayerSpec
 import com.facebook.react.bridge.ReactApplicationContext
 
 /**

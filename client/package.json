@@ -67,7 +67,7 @@
     "type": "modules",
     "jsSrcsDir": "src/native-modules",
     "android": {
-      "javaPackageName": "com.elevra.app.specs"
+      "javaPackageName": "com.elevra.specs"
     }
   }
 }

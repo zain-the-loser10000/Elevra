@@ -33,7 +33,7 @@ const LOADING = [
 ];
 
 const PLAY_SUBSCRIPTIONS =
-  'https://play.google.com/store/account/subscriptions?package=com.elevra.app';
+  'https://play.google.com/store/account/subscriptions?package=com.elevra';
 
 const day = date => new Date(date).toDateString();
 

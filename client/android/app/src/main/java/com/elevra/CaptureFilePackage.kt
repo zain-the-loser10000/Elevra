@@ -1,6 +1,6 @@
-package com.elevra.app
+package com.elevra
 
-import com.elevra.app.specs.NativeCaptureFileSpec
+import com.elevra.specs.NativeCaptureFileSpec
 import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
